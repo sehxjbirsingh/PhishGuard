@@ -32,7 +32,7 @@ st.markdown(
         background-color: #f4f8f5;
       }
       .block-container {
-        padding-top: 1.6rem;
+        padding-top: 2.8rem;
         padding-bottom: 2rem;
         max-width: 1280px;
       }
@@ -470,6 +470,7 @@ def render_model_accuracy_tab():
         labeled_rows = [dict(r) for r in conn.execute("SELECT * FROM messages WHERE label IS NOT NULL ORDER BY id DESC").fetchall()]
 
     if labeled_rows:
+        eval_source = f"Evaluating {len(labeled_rows)} uploaded custom CSV record(s)"
         tp = sum(1 for r in labeled_rows if r["label"] == 1 and r["verdict"] == "phishing")
         tn = sum(1 for r in labeled_rows if r["label"] == 0 and r["verdict"] == "legitimate")
         fp = sum(1 for r in labeled_rows if r["label"] == 0 and r["verdict"] == "phishing")
@@ -480,6 +481,7 @@ def render_model_accuracy_tab():
         recall = round(tp / (tp + fn) * 100, 1) if (tp + fn) else 0.0
         f1 = round(2 * (precision * recall) / (precision + recall), 1) if (precision + recall) else 0.0
     else:
+        eval_source = f"Holdout Test Evaluation ({metrics.get('test_samples', 79)} of {metrics.get('total_samples', 315)} samples)"
         tp = metrics.get("tp", 43)
         tn = metrics.get("tn", 34)
         fp = metrics.get("fp", 2)
@@ -490,25 +492,43 @@ def render_model_accuracy_tab():
         recall = metrics.get("recall", 100.0)
         f1 = metrics.get("f1", 97.7)
 
+    email_n = metrics.get("email_corpus_samples", 290)
+    pt_n = metrics.get("phishtank_samples", 25)
+    phish_n = metrics.get("phishing_samples", 170)
+    legit_n = metrics.get("legitimate_samples", 145)
+
     st.markdown(
         f"""
         <div class="pg-banner">
           <div>
             <span class="pg-pill-green">SUPERVISED LEARNING</span>
             <span class="pg-pill-green">PHISHTANK DATASET</span>
-            <h2 class="pg-title" style="margin-top:0.35rem;">{metrics.get('algorithm', 'TF-IDF Vectorizer + Logistic Regression')}</h2>
-            <p class="pg-sub">Trained on {metrics.get('total_samples', 315)} labeled samples ({metrics.get('train_samples', 236)} train / {metrics.get('test_samples', 79)} holdout test).</p>
+            <h2 class="pg-title" style="margin-top:0.45rem;">{metrics.get('algorithm', 'TF-IDF Vectorizer + Logistic Regression')}</h2>
+            <p class="pg-sub">
+              Trained on <strong>{metrics.get('total_samples', 315)} labeled samples</strong>
+              ({email_n} from <code>training_emails.csv</code> + {pt_n} from <code>phishtank_dataset.csv</code> &bull;
+              {phish_n} Phishing / {legit_n} Legitimate).
+              Split: <strong>{metrics.get('train_samples', 236)} train</strong> / <strong>{metrics.get('test_samples', 79)} holdout test</strong>.
+            </p>
+            <p class="pg-sub" style="color:#047857; font-weight:700; margin-top:0.25rem;">Showing: {eval_source}</p>
           </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
+    if labeled_rows:
+        if st.button("Reset to Holdout Test Benchmark (79 samples)", type="secondary"):
+            with get_connection() as conn:
+                conn.execute("DELETE FROM messages WHERE label IS NOT NULL")
+                conn.commit()
+            st.rerun()
+
     m1, m2, m3, m4 = st.columns(4)
     m1.markdown(f'<div class="pg-stat-card" style="border-left:4px solid #059669;"><div class="pg-stat-label">Model Accuracy</div><div class="pg-stat-value" style="color:#059669;">{accuracy}%</div><div class="pg-stat-sub">{tp+tn}/{total} correct</div></div>', unsafe_allow_html=True)
-    m2.markdown(f'<div class="pg-stat-card" style="border-left:4px solid #10b981;"><div class="pg-stat-label">Precision</div><div class="pg-stat-value" style="color:#059669;">{precision}%</div><div class="pg-stat-sub">Low false positives</div></div>', unsafe_allow_html=True)
-    m3.markdown(f'<div class="pg-stat-card" style="border-left:4px solid #059669;"><div class="pg-stat-label">Recall</div><div class="pg-stat-value" style="color:#059669;">{recall}%</div><div class="pg-stat-sub">Threats caught</div></div>', unsafe_allow_html=True)
-    m4.markdown(f'<div class="pg-stat-card" style="border-left:4px solid #10b981;"><div class="pg-stat-label">F1-Score</div><div class="pg-stat-value" style="color:#059669;">{f1}%</div><div class="pg-stat-sub">Overall balance</div></div>', unsafe_allow_html=True)
+    m2.markdown(f'<div class="pg-stat-card" style="border-left:4px solid #10b981;"><div class="pg-stat-label">Precision</div><div class="pg-stat-value" style="color:#059669;">{precision}%</div><div class="pg-stat-sub">{tp}/({tp}+{fp}) true threats</div></div>', unsafe_allow_html=True)
+    m3.markdown(f'<div class="pg-stat-card" style="border-left:4px solid #059669;"><div class="pg-stat-label">Recall</div><div class="pg-stat-value" style="color:#059669;">{recall}%</div><div class="pg-stat-sub">{tp}/({tp}+{fn}) threats caught</div></div>', unsafe_allow_html=True)
+    m4.markdown(f'<div class="pg-stat-card" style="border-left:4px solid #10b981;"><div class="pg-stat-label">F1-Score</div><div class="pg-stat-value" style="color:#059669;">{f1}%</div><div class="pg-stat-sub">Precision &amp; recall harmonic mean</div></div>', unsafe_allow_html=True)
 
     st.write("")
     left, right = st.columns(2)
@@ -516,11 +536,19 @@ def render_model_accuracy_tab():
     with left:
         with st.container(border=True):
             st.markdown("#### Confusion Matrix Grid")
-            cm_r1c1, cm_r1c2 = st.columns(2)
+            h0, h1, h2 = st.columns([0.9, 1.3, 1.3])
+            h0.markdown("<div style='font-size:0.74rem;font-weight:700;color:#64748b;padding-top:6px;'>PREDICTED \\ ACTUAL</div>", unsafe_allow_html=True)
+            h1.markdown("<div style='text-align:center;font-size:0.78rem;font-weight:700;color:#064e3b;background:#ecfdf5;border-radius:6px;padding:4px;'>Actual Phishing (1)</div>", unsafe_allow_html=True)
+            h2.markdown("<div style='text-align:center;font-size:0.78rem;font-weight:700;color:#064e3b;background:#ecfdf5;border-radius:6px;padding:4px;'>Actual Legitimate (0)</div>", unsafe_allow_html=True)
+            st.write("")
+
+            r1_lbl, cm_r1c1, cm_r1c2 = st.columns([0.9, 1.3, 1.3])
+            r1_lbl.markdown("<div style='font-size:0.8rem;font-weight:700;color:#475569;padding-top:34px;'>Predicted Phishing</div>", unsafe_allow_html=True)
             cm_r1c1.markdown(f'<div class="pg-cm-card" style="background:#ecfdf5; border:1px solid #a7f3d0;"><div class="pg-stat-label">True Positive (TP)</div><div class="pg-stat-value" style="color:#059669;">{tp}</div><div class="pg-stat-sub">Phishing Blocked</div></div>', unsafe_allow_html=True)
             cm_r1c2.markdown(f'<div class="pg-cm-card" style="background:#fffbeb; border:1px solid #fde68a;"><div class="pg-stat-label">False Positive (FP)</div><div class="pg-stat-value" style="color:#d97706;">{fp}</div><div class="pg-stat-sub">Safe Flagged</div></div>', unsafe_allow_html=True)
             st.write("")
-            cm_r2c1, cm_r2c2 = st.columns(2)
+            r2_lbl, cm_r2c1, cm_r2c2 = st.columns([0.9, 1.3, 1.3])
+            r2_lbl.markdown("<div style='font-size:0.8rem;font-weight:700;color:#475569;padding-top:34px;'>Predicted Legitimate</div>", unsafe_allow_html=True)
             cm_r2c1.markdown(f'<div class="pg-cm-card" style="background:#fef2f2; border:1px solid #fecaca;"><div class="pg-stat-label">False Negative (FN)</div><div class="pg-stat-value" style="color:#dc2626;">{fn}</div><div class="pg-stat-sub">Phishing Missed</div></div>', unsafe_allow_html=True)
             cm_r2c2.markdown(f'<div class="pg-cm-card" style="background:#ecfdf5; border:1px solid #a7f3d0;"><div class="pg-stat-label">True Negative (TN)</div><div class="pg-stat-value" style="color:#059669;">{tn}</div><div class="pg-stat-sub">Safe Delivered</div></div>', unsafe_allow_html=True)
 

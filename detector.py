@@ -104,6 +104,7 @@ def train_supervised_model():
         ngram_range=(1, 2),
         max_features=4000,
         sublinear_tf=True,
+        stop_words="english",
         token_pattern=r"(?u)\b[\w\.\-]{2,}\b"
     )
 
@@ -138,9 +139,16 @@ def train_supervised_model():
     top_indices = coefs.argsort()[::-1][:20]
     _TOP_FEATURES = [(feature_names[i], round(float(coefs[i]), 3)) for i in top_indices]
 
+    phishing_total = sum(1 for lbl in y_raw if lbl == 1)
+    legitimate_total = sum(1 for lbl in y_raw if lbl == 0)
+
     _METRICS = {
         "algorithm": "Supervised Learning: TF-IDF Vectorizer + Logistic Regression (L2)",
         "dataset": "PhishTank Threat Feed + Benchmark Email Corpus",
+        "email_corpus_samples": len(X_raw) - len(phishtank_samples),
+        "phishtank_samples": len(phishtank_samples),
+        "phishing_samples": phishing_total,
+        "legitimate_samples": legitimate_total,
         "total_samples": len(X_raw),
         "train_samples": X_train.shape[0],
         "test_samples": X_test.shape[0],

@@ -29,7 +29,10 @@
       </h3>
       <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
         Trained on <strong>{{ metrics.total_samples if metrics else 315 }} labeled samples</strong>
-        ({{ metrics.train_samples if metrics else 236 }} train / {{ metrics.test_samples if metrics else 79 }} holdout test).
+        ({{ metrics.email_corpus_samples if metrics else 290 }} from <code>training_emails.csv</code> +
+        {{ metrics.phishtank_samples if metrics else 25 }} from <code>phishtank_dataset.csv</code> &bull;
+        {{ metrics.phishing_samples if metrics else 170 }} Phishing / {{ metrics.legitimate_samples if metrics else 145 }} Legitimate).
+        Split: {{ metrics.train_samples if metrics else 236 }} train / {{ metrics.test_samples if metrics else 79 }} holdout test.
       </p>
     </div>
   </div>
