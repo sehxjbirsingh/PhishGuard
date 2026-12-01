@@ -1,55 +1,37 @@
-# 🛡️ PhishGuard - Autonomous Phishing Detection & Quarantine Gateway
+# 🛡️ PhishGuard — Live Gmail Top-50 Phishing Protection
 
-PhishGuard is a high-performance email and URL security defense system built with Python and Flask. It inspects incoming messages, evaluates heuristic indicators (shortened links, credential harvesting patterns, urgent language, sender domain mismatch), automatically quarantines high-risk emails, and provides security analysts with a clean, multi-page web application.
-
----
-
-## 🌐 Multi-Page Architecture (Zero Screen Clutter, No Scrollbars)
-
-The application is cleanly partitioned into dedicated webpages with all browser and element scrollbars completely hidden:
-
-1. **Executive Dashboard (`/`):**
-   - High-level security metrics: Total Analyzed, Quarantined Threats, Pending Review, Delivered Safe, Analyst Audits, and Fleet Risk Index.
-   - Quick navigation cards to the dedicated workstation pages.
-   - Recent 5 intercepted incidents summary.
-2. **Email Threat Scanner (`/scan`):**
-   - Dedicated workstation for screening emails and URLs.
-   - 1-click test scenarios (*PayPal Phishing*, *Mailbox Storage Scam*, *Payroll Fraud*, *Safe Bank Alert*, *Lunch Invite*).
-   - Instant "Live Preview Check" via `POST /api/analyze` (computes risk score without database writes).
-   - "Scan & Quarantine" button with direct flow into the threat queue.
-3. **Quarantine Queue & Message Repository (`/quarantine`):**
-   - Dedicated full-width table view of all intercepted and processed messages.
-   - Real-time search across senders, subjects, and threat reasons.
-   - Status filters: `All`, `Quarantined`, `Needs Review`, `Delivered`.
-   - Inspection modal with Analyst Dispositions (*Quarantine as Phishing* / *Deliver as Legitimate*).
-4. **Model Evaluation & Confusion Matrix (`/evaluation`):**
-   - Heuristic accuracy benchmark against ground-truth labels.
-   - Confusion Matrix (TP, TN, FP, FN) with Accuracy, Precision, Recall, and F1-Score.
-   - Drag-and-drop CSV dataset importer with downloadable sample CSV template.
-5. **REST API Explorer (`/api-docs`):**
-   - Developer documentation with endpoint definitions, curl samples, and a live test execution button.
+PhishGuard connects to your Gmail once via IMAP and automatically screens your **50 most recent emails** using a Supervised Machine Learning model (**Scikit-Learn TF-IDF + Logistic Regression**) trained on the **PhishTank** threat intelligence dataset.
 
 ---
 
-## 🚀 How to Run the Website
+## ✨ Features
 
-### 1. Requirements
+- **One-Time Gmail Sign-In:** Connect once with your Gmail address and 16-character Google App Password and stay signed in.
+- **Top 50 Mails Sync & Auto-Sync:** Fetches and screens your 50 most recent emails non-destructively (`BODY.PEEK[]`) with background auto-sync.
+- **Supervised ML + PhishTank Detection:** Classifies emails into `Quarantined`, `Needs Review`, or `Delivered Safe`, with verified authentic platform protection (Snapchat, Google, Netflix, Amazon, etc.) to prevent false positives.
+- **Clean White & Green Interface:** Simple two-tab view (**Top 50 Mails** and **Model Accuracy**).
+
+---
+
+## 🚀 Deploy & Run with Streamlit
+
+### Run Locally
 ```bash
-pip install flask
+pip install -r requirements.txt
+streamlit run streamlit_app.py
 ```
 
-### 2. Start the Server
-```bash
-python app.py
-```
-*(or `python run.py`)*
-
-### 3. Open in Browser
-- **Dashboard:** [http://127.0.0.1:5000/](http://127.0.0.1:5000/)
-- **Email Scanner:** [http://127.0.0.1:5000/scan](http://127.0.0.1:5000/scan)
-- **Quarantine Queue:** [http://127.0.0.1:5000/quarantine](http://127.0.0.1:5000/quarantine)
-- **Model Evaluation:** [http://127.0.0.1:5000/evaluation](http://127.0.0.1:5000/evaluation)
-- **API Explorer:** [http://127.0.0.1:5000/api-docs](http://127.0.0.1:5000/api-docs)
+### Deploy on Streamlit Community Cloud
+1. Push this repository to GitHub (`https://github.com/sehxjbirsingh/PhishGuard`).
+2. Go to [share.streamlit.io](https://share.streamlit.io) and click **New app**.
+3. Select repository `sehxjbirsingh/PhishGuard`, branch `main`, and main file path `streamlit_app.py`.
+4. Click **Deploy**.
+   *(Optional)* Add `[gmail]` credentials under **App Settings → Secrets** to auto-connect on cloud startup:
+   ```toml
+   [gmail]
+   address = "yourname@gmail.com"
+   app_password = "your16charapppassword"
+   ```
 
 ---
 
@@ -57,4 +39,3 @@ python app.py
 ```bash
 python test_app.py
 ```
-*(Runs 14 automated unit/integration tests across all routes and API endpoints)*

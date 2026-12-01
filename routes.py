@@ -1,11 +1,6 @@
 import csv
 import io
-import re
-import html
-import imaplib
-import email
 import datetime
-from email.header import decode_header
 from flask import (
     Blueprint, render_template, request, redirect, url_for,
     flash, jsonify, Response, session
@@ -14,182 +9,23 @@ from flask import (
 try:
     from .db import get_db, save_gmail_account, get_saved_gmail_account, clear_gmail_account
     from .detector import analyze, get_model_metrics
+    from .gmail_sync import (
+        fetch_live_gmail,
+        verify_gmail_credentials,
+        replace_inbox_with_top_50,
+        get_inbox_stats_and_rows,
+    )
 except ImportError:
     from db import get_db, save_gmail_account, get_saved_gmail_account, clear_gmail_account
     from detector import analyze, get_model_metrics
+    from gmail_sync import (
+        fetch_live_gmail,
+        verify_gmail_credentials,
+        replace_inbox_with_top_50,
+        get_inbox_stats_and_rows,
+    )
 
 bp = Blueprint('main', __name__)
-
-
-def decode_mime_words(s):
-    if not s:
-        return ""
-    try:
-        decoded_fragments = decode_header(s)
-        res = []
-        for frag, encoding in decoded_fragments:
-            if isinstance(frag, bytes):
-                try:
-                    res.append(frag.decode(encoding or 'utf-8', errors='ignore'))
-                except Exception:
-                    res.append(frag.decode('latin1', errors='ignore'))
-            else:
-                res.append(str(frag))
-        return "".join(res)
-    except Exception:
-        return str(s)
-
-
-def get_email_body(msg):
-    body = ""
-    try:
-        if msg.is_multipart():
-            for part in msg.walk():
-                ctype = part.get_content_type()
-                cdisp = str(part.get("Content-Disposition", ""))
-                if ctype == "text/plain" and "attachment" not in cdisp:
-                    payload = part.get_payload(decode=True)
-                    if payload:
-                        body += payload.decode('utf-8', errors='ignore')
-                elif ctype == "text/html" and not body and "attachment" not in cdisp:
-                    payload = part.get_payload(decode=True)
-                    if payload:
-                        raw_html = payload.decode('utf-8', errors='ignore')
-                        no_scripts = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', raw_html, flags=re.DOTALL | re.IGNORECASE)
-                        clean_text = re.sub(r'<[^>]+>', ' ', no_scripts)
-                        clean_text = html.unescape(clean_text)
-                        body = re.sub(r'\s+', ' ', clean_text)
-        else:
-            payload = msg.get_payload(decode=True)
-            if payload:
-                raw = payload.decode('utf-8', errors='ignore')
-                if msg.get_content_type() == "text/html":
-                    no_scripts = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', raw, flags=re.DOTALL | re.IGNORECASE)
-                    raw = re.sub(r'<[^>]+>', ' ', no_scripts)
-                    raw = html.unescape(raw)
-                body = re.sub(r'\s+', ' ', raw)
-    except Exception:
-        pass
-    return body.strip()
-
-
-def _parse_email_bytes(raw_bytes):
-    msg = email.message_from_bytes(raw_bytes)
-    sender = decode_mime_words(msg.get("From", "unknown@gmail.com"))
-    subject = decode_mime_words(msg.get("Subject", "Incoming Message"))
-    body = get_email_body(msg)
-    if not body:
-        body = subject or "No body content"
-    return {
-        "sender": sender,
-        "subject": subject,
-        "body": body,
-        "date": msg.get("Date", "")
-    }
-
-
-def fetch_live_gmail(email_address, app_password, max_emails=50):
-    clean_password = (app_password or '').replace(' ', '')
-    mail = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=35)
-    mail.login(email_address, clean_password)
-
-    # Select [Gmail]/All Mail first so all recent inbox emails are accessible, with INBOX fallback
-    selected_folder = "INBOX"
-    for folder in ['"[Gmail]/All Mail"', '[Gmail]/All Mail', 'INBOX']:
-        try:
-            res_sel, _ = mail.select(folder, readonly=True)
-            if res_sel == "OK":
-                selected_folder = folder
-                break
-        except Exception:
-            continue
-
-    status, messages = mail.search(None, "ALL")
-    if (status != "OK" or not messages or not messages[0]) and selected_folder != "INBOX":
-        mail.select("INBOX", readonly=True)
-        status, messages = mail.search(None, "ALL")
-
-    if status != "OK" or not messages or not messages[0]:
-        mail.logout()
-        return []
-
-    email_ids = messages[0].split()
-    try:
-        sorted_ids = sorted(email_ids, key=lambda x: int(x))
-    except Exception:
-        sorted_ids = email_ids
-
-    recent_ids = sorted_ids[-max_emails:]
-    results = []
-
-    # Fast batch fetch using exact comma-separated IDs (oldest-to-newest so newest gets highest DB id)
-    if recent_ids:
-        id_list = ",".join(i.decode() if isinstance(i, bytes) else str(i) for i in recent_ids)
-        try:
-            res, data = mail.fetch(id_list, "(BODY.PEEK[])")
-            if res == "OK" and data:
-                for item in data:
-                    if isinstance(item, tuple) and len(item) == 2:
-                        try:
-                            results.append(_parse_email_bytes(item[1]))
-                        except Exception:
-                            continue
-        except Exception:
-            results = []
-
-    # Fallback to individual fetch if batch fetch failed
-    if not results:
-        for eid in recent_ids:
-            try:
-                res, data = mail.fetch(eid, "(BODY.PEEK[])")
-                if res != "OK" or not data:
-                    continue
-                for response_part in data:
-                    if isinstance(response_part, tuple):
-                        results.append(_parse_email_bytes(response_part[1]))
-                        break
-            except Exception:
-                continue
-
-    mail.logout()
-    return results
-
-
-def _replace_inbox_with_top_50(db, live_messages):
-    """Replace synced inbox rows with the latest 50 live messages, preserving manual overrides."""
-    existing_reviews = {
-        (r['sender'], r['subject']): (r['reviewed_verdict'], r['status'])
-        for r in db.execute(
-            'SELECT sender, subject, reviewed_verdict, status FROM messages WHERE label IS NULL AND reviewed_verdict IS NOT NULL'
-        ).fetchall()
-    }
-
-    db.execute('DELETE FROM messages WHERE label IS NULL')
-    threats_found = 0
-
-    for item in live_messages[-50:]:
-        s_sender = item['sender']
-        s_subject = item['subject']
-        s_body = item['body']
-        a = analyze(s_sender, s_subject, s_body)
-
-        override = existing_reviews.get((s_sender, s_subject))
-        if override:
-            reviewed_verdict, status = override
-        else:
-            reviewed_verdict = None
-            status = 'quarantined' if a['verdict'] == 'phishing' else ('review' if a['score'] >= 0.35 else 'delivered')
-
-        if status == 'quarantined':
-            threats_found += 1
-
-        db.execute(
-            'INSERT INTO messages (sender, subject, body, score, verdict, reason, status, reviewed_verdict) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            (s_sender, s_subject, s_body, a['score'], a['verdict'], a['reason'], status, reviewed_verdict)
-        )
-
-    db.commit()
-    return len(live_messages[-50:]), threats_found
 
 
 def _restore_saved_session():
@@ -221,12 +57,8 @@ def login():
             flash('Both Gmail address and 16-character Google App Password are required.', 'error')
             return render_template('login.html', gmail_address=gmail_address)
 
-        clean_password = gmail_app_password.replace(' ', '')
-
         try:
-            mail = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=12)
-            mail.login(gmail_address, clean_password)
-            mail.logout()
+            clean_password = verify_gmail_credentials(gmail_address, gmail_app_password)
         except Exception as exc:
             err_msg = str(exc)
             if "AUTHENTICATIONFAILED" in err_msg or "Invalid credentials" in err_msg:
@@ -243,8 +75,7 @@ def login():
 
         try:
             live_messages = fetch_live_gmail(gmail_address, clean_password, max_emails=50)
-            db = get_db()
-            count, threats_found = _replace_inbox_with_top_50(db, live_messages)
+            count, threats_found = replace_inbox_with_top_50(get_db(), live_messages)
             flash(f"Connected to {gmail_address}. Synced top {count} mails ({threats_found} quarantined).", "success")
         except Exception:
             flash(f"Connected to {gmail_address}. Live auto-sync is active.", "success")
@@ -276,8 +107,7 @@ def sync_gmail():
 
     try:
         live_messages = fetch_live_gmail(gmail_address, gmail_password, max_emails=50)
-        db = get_db()
-        count, threats_found = _replace_inbox_with_top_50(db, live_messages)
+        count, threats_found = replace_inbox_with_top_50(get_db(), live_messages)
         flash(f"Synced top {count} mails from {gmail_address} ({threats_found} quarantined).", "success")
     except Exception as exc:
         flash(f"Could not sync Gmail right now: {exc}", "error")
@@ -287,6 +117,7 @@ def sync_gmail():
 
 @bp.route('/api/auto-sync', methods=['GET', 'POST'])
 def api_auto_sync():
+    _restore_saved_session()
     gmail_address = session.get('gmail')
     gmail_password = session.get('gmail_password')
 
@@ -322,7 +153,6 @@ def api_auto_sync():
         new_count += 1
 
     if new_count > 0:
-        # Keep only the 50 most recent synced inbox emails
         db.execute(
             'DELETE FROM messages WHERE label IS NULL AND id NOT IN (SELECT id FROM messages WHERE label IS NULL ORDER BY id DESC LIMIT 50)'
         )
@@ -344,40 +174,19 @@ def api_auto_sync():
     })
 
 
-def get_stats():
-    db = get_db()
-    raw_rows = db.execute(
-        'SELECT * FROM messages WHERE label IS NULL ORDER BY id DESC LIMIT 50'
-    ).fetchall()
-    rows = [dict(r) for r in raw_rows]
-    total = len(rows)
-    quarantined = sum(1 for r in rows if r['status'] == 'quarantined')
-    review = sum(1 for r in rows if r['status'] == 'review')
-    delivered = sum(1 for r in rows if r['status'] == 'delivered')
-
-    return {
-        "rows": rows,
-        "stats": {
-            "total": total,
-            "quarantined": quarantined,
-            "review": review,
-            "delivered": delivered
-        }
-    }
-
-
 @bp.get('/')
 def dashboard():
     gmail_address = session.get('gmail')
     gmail_password = session.get('gmail_password')
-    data = get_stats()
+    db = get_db()
+    data = get_inbox_stats_and_rows(db)
 
     if data['stats']['total'] == 0 and gmail_address and gmail_password:
         try:
             live_messages = fetch_live_gmail(gmail_address, gmail_password, max_emails=50)
             if live_messages:
-                _replace_inbox_with_top_50(get_db(), live_messages)
-                data = get_stats()
+                replace_inbox_with_top_50(db, live_messages)
+                data = get_inbox_stats_and_rows(db)
         except Exception:
             pass
 
