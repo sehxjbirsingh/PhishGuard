@@ -1,23 +1,35 @@
 import io
 from unittest.mock import patch
 from app import app
-from db import get_db
+from db import get_db, save_gmail_account, clear_gmail_account
 
 
 def run_tests():
+    with app.app_context():
+        clear_gmail_account()
+
     client = app.test_client()
 
-    # 1. Login page loads with White & Green theme and Live Gmail login
+    # 1. Login page loads with White & Green theme and One-Time Gmail login
     r0 = client.get('/login')
     assert r0.status_code == 200, f'Login page failed: {r0.status_code}'
     assert b'PhishGuard' in r0.data, 'Brand missing on login page'
     assert b'Connect Gmail' in r0.data, 'Gmail login CTA missing'
     print('[PASS] 1. Login page (/login) loads cleanly')
 
-    # 2. Unauthenticated access redirects to /login
+    # 2. Unauthenticated access (when no 1-time account saved yet) redirects to /login
     r_unauth = client.get('/', follow_redirects=False)
     assert r_unauth.status_code == 302 and '/login' in r_unauth.headers.get('Location', '')
-    print('[PASS] 2. Unauthenticated access redirects to /login')
+    print('[PASS] 2. Unauthenticated access redirects to /login before first sign-in')
+
+    # 2b. Persistent 1-time sign-in: once saved, a fresh browser client without cookies stays signed in
+    with app.app_context():
+        save_gmail_account('test.user@gmail.com', 'mockapppassword16')
+    fresh_client = app.test_client()
+    r_persisted = fresh_client.get('/', follow_redirects=False)
+    assert r_persisted.status_code == 200, f'Expected auto-restore 200, got {r_persisted.status_code}'
+    assert b'test.user@gmail.com' in r_persisted.data
+    print('[PASS] 2b. One-time Gmail sign-in persists across new sessions without re-login')
 
     # 3. Initialize authenticated Gmail session
     with client.session_transaction() as sess:
@@ -113,11 +125,12 @@ def run_tests():
     assert r_imp.status_code == 200 and b'Evaluated 1 labeled records' in r_imp.data
     print('[PASS] 11. /evaluation CSV download & import work cleanly')
 
-    # Clean up test mock rows so user's database starts fresh for their live Gmail login
+    # Clean up test mock rows & saved test account so user's database starts fresh for their 1-time live Gmail login
     with app.app_context():
         db = get_db()
         db.execute('DELETE FROM messages')
         db.commit()
+        clear_gmail_account()
 
     print('\n======================================================')
     print(' ALL 11 SIMPLIFIED APP TESTS PASSED SUCCESSFULLY! ')

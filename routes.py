@@ -12,10 +12,10 @@ from flask import (
 )
 
 try:
-    from .db import get_db
+    from .db import get_db, save_gmail_account, get_saved_gmail_account, clear_gmail_account
     from .detector import analyze, get_model_metrics
 except ImportError:
-    from db import get_db
+    from db import get_db, save_gmail_account, get_saved_gmail_account, clear_gmail_account
     from detector import analyze, get_model_metrics
 
 bp = Blueprint('main', __name__)
@@ -192,10 +192,21 @@ def _replace_inbox_with_top_50(db, live_messages):
     return len(live_messages[-50:]), threats_found
 
 
+def _restore_saved_session():
+    if not session.get('gmail') or not session.get('gmail_password'):
+        saved = get_saved_gmail_account()
+        if saved:
+            session.permanent = True
+            session['gmail'] = saved['email']
+            session['gmail_password'] = saved['app_password']
+            session['user'] = saved['email'].split('@')[0]
+
+
 @bp.before_request
 def require_login():
-    public_endpoints = ('main.login', 'static', 'main.api_auto_sync')
     if request.endpoint and not request.endpoint.startswith('static'):
+        _restore_saved_session()
+        public_endpoints = ('main.login', 'static', 'main.api_auto_sync')
         if request.endpoint not in public_endpoints and (not session.get('gmail') or not session.get('gmail_password')):
             return redirect(url_for('main.login'))
 
@@ -224,6 +235,8 @@ def login():
                 flash(f"Connection to imap.gmail.com failed: {err_msg}. Ensure IMAP is enabled in Gmail.", "error")
             return render_template('login.html', gmail_address=gmail_address)
 
+        save_gmail_account(gmail_address, clean_password)
+        session.permanent = True
         session['gmail'] = gmail_address
         session['gmail_password'] = clean_password
         session['user'] = gmail_address.split('@')[0]
@@ -238,6 +251,7 @@ def login():
 
         return redirect(url_for('main.dashboard'))
 
+    _restore_saved_session()
     if session.get('gmail') and session.get('gmail_password'):
         return redirect(url_for('main.dashboard'))
     return render_template('login.html')
@@ -245,8 +259,9 @@ def login():
 
 @bp.get('/logout')
 def logout():
+    clear_gmail_account()
     session.clear()
-    flash('Signed out of Gmail.', 'info')
+    flash('Signed out of Gmail. Enter an account to reconnect.', 'info')
     return redirect(url_for('main.login'))
 
 

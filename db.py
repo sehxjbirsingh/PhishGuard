@@ -16,16 +16,15 @@ CREATE TABLE IF NOT EXISTS messages (
     label INTEGER,
     reviewed_verdict TEXT
 );
+
+CREATE TABLE IF NOT EXISTS gmail_account (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    email TEXT NOT NULL,
+    app_password TEXT NOT NULL,
+    connected_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
 """
 
-DEMO = [
-    ("billing@paypaI-security.example", "Action required: account suspended", "Verify your account immediately at http://paypal-verify.example/login to avoid suspension. Enter your password.", 1),
-    ("it-helpdesk@company.example", "Mailbox storage notice", "Your mailbox is nearly full. Sign in at http://mailbox-reset.example to increase storage today.", 1),
-    ("hr@company.example", "Updated direct deposit form", "Please review the attached payroll form and submit your bank details before end of day.", 1),
-    ("alerts@bank.example", "New sign-in detected", "A sign-in was detected. If this was not you, visit https://bank.example/security using your saved bookmark.", 0),
-    ("maya@company.example", "Lunch tomorrow?", "Are you free to grab lunch tomorrow around noon?", 0),
-    ("news@library.example", "Your weekly reading list", "This week's staff picks are ready. Browse the catalogue at https://library.example/books.", 0),
-]
 
 def get_db():
     if 'db' not in g:
@@ -36,10 +35,12 @@ def get_db():
         g.db.row_factory = sqlite3.Row
     return g.db
 
+
 def close_db(_=None):
     db = g.pop('db', None)
     if db is not None:
         db.close()
+
 
 def init_app(app):
     app.teardown_appcontext(close_db)
@@ -48,25 +49,25 @@ def init_app(app):
         db.executescript(SCHEMA)
         db.commit()
 
-def seed_demo(force=False):
+
+def save_gmail_account(email_address, app_password):
     db = get_db()
-    if not force:
-        count = db.execute('SELECT COUNT(*) FROM messages').fetchone()[0]
-        if count > 0:
-            return
-    else:
-        db.execute('DELETE FROM messages')
-        db.commit()
+    db.execute(
+        'INSERT OR REPLACE INTO gmail_account (id, email, app_password) VALUES (1, ?, ?)',
+        (email_address, app_password)
+    )
+    db.commit()
 
-    try:
-        from .detector import analyze
-    except ImportError:
-        from detector import analyze
 
-    for sender, subject, body, label in DEMO:
-        a = analyze(sender, subject, body)
-        db.execute(
-            'INSERT INTO messages (sender, subject, body, score, verdict, reason, status, label) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            (sender, subject, body, a['score'], a['verdict'], a['reason'], 'quarantined' if a['verdict'] == 'phishing' else 'delivered', label)
-        )
+def get_saved_gmail_account():
+    db = get_db()
+    row = db.execute('SELECT email, app_password FROM gmail_account WHERE id = 1').fetchone()
+    if row:
+        return {'email': row['email'], 'app_password': row['app_password']}
+    return None
+
+
+def clear_gmail_account():
+    db = get_db()
+    db.execute('DELETE FROM gmail_account WHERE id = 1')
     db.commit()
