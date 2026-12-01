@@ -1,136 +1,128 @@
 import io
+from unittest.mock import patch
 from app import app
+from db import get_db
+
 
 def run_tests():
     client = app.test_client()
 
-    # 0. Test Login Page loads and redirects unauthenticated users
+    # 1. Login page loads with White & Green theme and Live Gmail login
     r0 = client.get('/login')
     assert r0.status_code == 200, f'Login page failed: {r0.status_code}'
-    assert b'PhishGuard' in r0.data, 'Brand not in login page'
-    assert b'Mandatory Live Gmail Gateway' in r0.data, 'Mandatory login badge not found'
-    print('[PASS] 0. Login page (/login) loads successfully with mandatory Gmail gateway')
+    assert b'PhishGuard' in r0.data, 'Brand missing on login page'
+    assert b'Connect Gmail' in r0.data, 'Gmail login CTA missing'
+    print('[PASS] 1. Login page (/login) loads cleanly')
 
-    # Unauthenticated access to / redirects to /login
+    # 2. Unauthenticated access redirects to /login
     r_unauth = client.get('/', follow_redirects=False)
-    assert r_unauth.status_code == 302 and '/login' in r_unauth.headers.get('Location', ''), 'Unauthenticated request was not redirected to /login'
-    print('[PASS] 0b. Unauthenticated access correctly redirects to /login')
+    assert r_unauth.status_code == 302 and '/login' in r_unauth.headers.get('Location', '')
+    print('[PASS] 2. Unauthenticated access redirects to /login')
 
-    # Authenticate session with verified Gmail credentials
+    # 3. Initialize authenticated Gmail session
     with client.session_transaction() as sess:
-        sess['gmail'] = 'analyst.live@gmail.com'
+        sess['gmail'] = 'test.user@gmail.com'
         sess['gmail_password'] = 'mockapppassword16'
-        sess['user'] = 'analyst.live'
-    print('[PASS] 0c. Live Gmail operator session initialized')
+        sess['user'] = 'test.user'
 
-    # 1. Test Dashboard
+    # 4. Seed 55 mock fetched emails via mocked fetch_live_gmail -> verify only top 50 kept
+    mock_emails = [
+        {
+            'sender': f'sender{i}@example-org.com' if i % 5 != 0 else 'security@paypal-login.xyz',
+            'subject': f'Mail Subject #{i}',
+            'body': 'Monthly update' if i % 5 != 0 else 'Urgent verify your password at http://paypal-login.xyz/auth',
+            'date': ''
+        }
+        for i in range(1, 56)
+    ]
+
+    with patch('routes.fetch_live_gmail', return_value=mock_emails):
+        r_sync = client.post('/sync-gmail', follow_redirects=True)
+        assert r_sync.status_code == 200, f'Sync failed: {r_sync.status_code}'
+        assert b'Synced top 50 mails' in r_sync.data, 'Top 50 sync flash missing'
+    print('[PASS] 3. /sync-gmail syncs cleanly and caps to Top 50 mails')
+
+    # 5. Unified Dashboard (/) loads Top 50 mails
     r1 = client.get('/')
     assert r1.status_code == 200, f'Dashboard failed: {r1.status_code}'
-    assert b'PhishGuard' in r1.data, 'Brand not found'
-    assert b'Executive Security Dashboard' in r1.data, 'Dashboard title not found'
-    assert b'Live Gmail Stream' in r1.data, 'Live Gmail banner not found'
-    print('[PASS] 1. Dashboard (/) loads successfully with Gmail stream banner')
+    assert b'Gmail Inbox:' in r1.data, 'Gmail inbox banner missing'
+    assert b'test.user@gmail.com' in r1.data, 'Connected Gmail missing'
+    assert b'Synced Mails' in r1.data, 'Stats card missing'
+    print('[PASS] 4. Unified Dashboard (/) displays Gmail Inbox and Top 50 mails')
 
-    # 2. Test Dedicated Scanner Page
-    r2 = client.get('/scan')
-    assert r2.status_code == 200, f'Scanner page failed: {r2.status_code}'
-    assert b'Live Email Threat Scanner' in r2.data, 'Scanner title not found'
-    assert b'1-Click Test Scenarios' in r2.data, 'Presets not found'
-    print('[PASS] 2. Dedicated Scanner (/scan) loads successfully')
+    # 6. /quarantine redirects cleanly to /
+    r_q = client.get('/quarantine', follow_redirects=False)
+    assert r_q.status_code == 302
+    print('[PASS] 5. /quarantine cleanly redirects to /')
 
-    # 3. Test Dedicated Quarantine Queue Page
-    r3 = client.get('/quarantine')
-    assert r3.status_code == 200, f'Quarantine page failed: {r3.status_code}'
-    assert b'Quarantine Queue &amp; Threat Repository' in r3.data or b'Quarantine Queue & Threat Repository' in r3.data, 'Quarantine title not found'
-    print('[PASS] 3. Dedicated Quarantine Queue (/quarantine) loads successfully')
+    # 7. /evaluation loads Supervised ML accuracy and confusion matrix
+    r_eval = client.get('/evaluation')
+    assert r_eval.status_code == 200, f'Evaluation failed: {r_eval.status_code}'
+    assert b'Confusion Matrix Grid' in r_eval.data
+    assert b'Model Accuracy' in r_eval.data
+    print('[PASS] 6. Model Accuracy (/evaluation) loads cleanly')
 
-    # 4. Test Dedicated Model Evaluation Page
-    r4 = client.get('/evaluation')
-    assert r4.status_code == 200, f'Evaluation failed: {r4.status_code}'
-    assert b'Confusion Matrix Grid' in r4.data, 'Confusion matrix not found'
-    assert b'Model Accuracy' in r4.data, 'Accuracy card not found'
-    print('[PASS] 4. Model Evaluation (/evaluation) loads successfully')
-
-    # 5. Test Quick Scan API (/api/analyze)
-    payload = {
+    # 8. /api/analyze verifies phishing + trusted Snapchat safe delivery
+    r_phish = client.post('/api/analyze', json={
         'sender': 'security@paypal-verify.xyz',
         'subject': 'urgent suspension',
         'body': 'verify immediately at http://login-paypal.xyz/auth'
-    }
-    r6 = client.post('/api/analyze', json=payload)
-    assert r6.status_code == 200, f'API analyze failed: {r6.status_code}'
-    data6 = r6.get_json()
-    assert data6['verdict'] == 'phishing', f"Expected phishing, got {data6['verdict']}"
-    print(f"[PASS] 6. /api/analyze works correctly (verdict: {data6['verdict']}, score: {data6['score']})")
+    })
+    assert r_phish.status_code == 200
+    assert r_phish.get_json()['verdict'] == 'phishing'
 
-    # 7. Test Add Message (Form Post)
-    form_data = {
-        'sender': 'test@bank.com',
-        'subject': 'Monthly Statement Ready',
-        'body': 'Your monthly statement is ready at https://bank.example/statements.'
-    }
-    r7 = client.post('/messages', data=form_data, follow_redirects=True)
-    assert r7.status_code == 200, f'Add message failed: {r7.status_code}'
-    assert b'Scan complete' in r7.data, 'Flash message not found'
-    print('[PASS] 7. /messages form submission redirects to quarantine and completes')
+    r_snap = client.post('/api/analyze', json={
+        'sender': 'Snapchat <no_reply@notification.snapchat.com>',
+        'subject': 'Piyush added to their Story',
+        'body': 'View story at https://snapchat.com/t/abc'
+    })
+    assert r_snap.status_code == 200
+    snap_json = r_snap.get_json()
+    assert snap_json['verdict'] == 'legitimate' and snap_json['score'] <= 0.05
+    print('[PASS] 7. /api/analyze classifies phishing accurately and keeps Snapchat safe')
 
-    # 8. Test Review Message
-    r8 = client.post('/review/1', data={'decision': 'phishing'}, follow_redirects=True)
-    assert r8.status_code == 200, f'Review failed: {r8.status_code}'
-    print('[PASS] 8. /review/<id> disposition update works correctly')
+    # 9. /api/messages returns capped 50 records
+    r_msgs = client.get('/api/messages')
+    assert r_msgs.status_code == 200
+    msgs = r_msgs.get_json()
+    assert len(msgs) == 50, f'Expected 50 messages, got {len(msgs)}'
+    print('[PASS] 8. /api/messages returns exactly 50 synced mails')
 
-    # 9. Test Sample CSV Download
-    r9 = client.get('/evaluation/sample-csv')
-    assert r9.status_code == 200, f'Sample CSV download failed: {r9.status_code}'
-    assert b'sender,subject,body,label' in r9.data, 'CSV headers not found'
-    print('[PASS] 9. /evaluation/sample-csv template download works correctly')
+    # 10. Manual review override & delete
+    target_id = msgs[0]['id']
+    r_rev = client.post(f'/review/{target_id}', data={'decision': 'legitimate'}, follow_redirects=True)
+    assert r_rev.status_code == 200
 
-    # 10. Test CSV Import
-    csv_content = b'sender,subject,body,label\nattacker@evil.com,urgent,click http://malware.xyz/login,1\nfriend@good.com,lunch,see you at 12,0\n'
-    upload_data = {'file': (io.BytesIO(csv_content), 'test.csv')}
-    r10 = client.post('/evaluation/import', data=upload_data, content_type='multipart/form-data', follow_redirects=True)
-    assert r10.status_code == 200, f'CSV import failed: {r10.status_code}'
-    assert b'Successfully imported' in r10.data, 'Import flash message not found'
-    print('[PASS] 10. /evaluation/import dataset benchmarking works correctly')
+    r_del = client.post(f'/messages/{target_id}/delete', follow_redirects=True)
+    assert r_del.status_code == 200
+    print('[PASS] 9. /review and /delete actions work correctly')
 
-    # 11. Test Live Gmail Sync Endpoint
-    r_sync = client.post('/sync-gmail', follow_redirects=True)
-    assert r_sync.status_code == 200, f'Live Gmail sync failed: {r_sync.status_code}'
-    print('[PASS] 11. /sync-gmail live inbound ingestion and screening works')
+    # 11. /api/auto-sync works
+    with patch('routes.fetch_live_gmail', return_value=mock_emails[-10:]):
+        r_auto = client.get('/api/auto-sync')
+        assert r_auto.status_code == 200
+        assert r_auto.get_json()['status'] == 'success'
+    print('[PASS] 10. /api/auto-sync background polling works')
 
-    # 11b. Test Background Auto-Sync API Endpoint
-    r_autosync = client.get('/api/auto-sync')
-    assert r_autosync.status_code == 200, f'Auto-sync API failed: {r_autosync.status_code}'
-    print('[PASS] 11b. /api/auto-sync background polling endpoint works')
+    # 12. CSV download & import on /evaluation
+    r_csv = client.get('/evaluation/sample-csv')
+    assert r_csv.status_code == 200 and b'sender,subject,body,label' in r_csv.data
 
-    # 12. Test API Messages Endpoint
-    r11 = client.get('/api/messages')
-    assert r11.status_code == 200, f'API messages failed: {r11.status_code}'
-    messages = r11.get_json()
-    assert len(messages) > 0, 'No messages returned from API'
-    print(f'[PASS] 12. /api/messages returned {len(messages)} records')
+    csv_content = b'sender,subject,body,label\nattacker@evil.com,urgent,click http://malware.xyz/login,1\n'
+    r_imp = client.post('/evaluation/import', data={'file': (io.BytesIO(csv_content), 'test.csv')}, content_type='multipart/form-data', follow_redirects=True)
+    assert r_imp.status_code == 200 and b'Evaluated 1 labeled records' in r_imp.data
+    print('[PASS] 11. /evaluation CSV download & import work cleanly')
 
-    # 13. Test Single Message API
-    r12 = client.get(f"/api/messages/{messages[0]['id']}")
-    assert r12.status_code == 200, f'Single message API failed: {r12.status_code}'
-    detail = r12.get_json()
-    assert 'subject' in detail, 'Message detail missing subject'
-    print(f"[PASS] 13. /api/messages/{messages[0]['id']} returned single record details")
-
-    # 13. Test Delete Message
-    last_id = messages[0]['id']
-    r13 = client.post(f'/messages/{last_id}/delete', follow_redirects=True)
-    assert r13.status_code == 200, f'Delete message failed: {r13.status_code}'
-    print(f'[PASS] 13. /messages/{last_id}/delete works correctly')
-
-    # 14. Test Reset Demo Data
-    r14 = client.post('/reset-demo', follow_redirects=True)
-    assert r14.status_code == 200, f'Reset demo failed: {r14.status_code}'
-    print('[PASS] 14. /reset-demo restores initial demo records')
+    # Clean up test mock rows so user's database starts fresh for their live Gmail login
+    with app.app_context():
+        db = get_db()
+        db.execute('DELETE FROM messages')
+        db.commit()
 
     print('\n======================================================')
-    print(' ALL 14 MULTI-PAGE & API TESTS PASSED SUCCESSFULLY! ')
+    print(' ALL 11 SIMPLIFIED APP TESTS PASSED SUCCESSFULLY! ')
     print('======================================================')
+
 
 if __name__ == '__main__':
     run_tests()

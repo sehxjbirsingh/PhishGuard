@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Connect Live Gmail - PhishGuard Cyber Gateway</title>
+  <title>Sign In with Gmail - PhishGuard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,18 +15,19 @@
       align-items: center;
       justify-content: center;
       padding: 1.5rem;
+      background: linear-gradient(160deg, #ffffff 0%, #ecfdf5 100%);
     }
     .login-card {
-      background: rgba(13, 30, 22, 0.96);
+      background: #ffffff;
       border: 1px solid var(--border-card);
       border-radius: var(--radius-xl);
-      max-width: 540px;
+      max-width: 480px;
       width: 100%;
       padding: 2.25rem;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 35px rgba(0, 255, 157, 0.15);
+      box-shadow: 0 12px 35px rgba(5, 150, 105, 0.1);
       display: flex;
       flex-direction: column;
-      gap: 1.4rem;
+      gap: 1.35rem;
     }
     .login-header {
       display: flex;
@@ -36,20 +37,20 @@
       gap: 0.65rem;
     }
     .login-logo {
-      background: linear-gradient(135deg, #059669, #00ff9d);
-      color: #03140a;
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 28px rgba(0, 255, 157, 0.45);
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.25);
     }
     .login-title {
-      font-size: 1.75rem;
+      font-size: 1.65rem;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--text-bright);
       letter-spacing: -0.02em;
     }
     .login-subtitle {
@@ -60,64 +61,54 @@
     .mandatory-badge {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      background: rgba(0, 255, 157, 0.12);
-      color: var(--cyber-green);
-      border: 1px solid rgba(0, 255, 157, 0.35);
+      background: var(--green-light);
+      color: var(--green-dark);
+      border: 1px solid var(--green-border);
       padding: 4px 12px;
       border-radius: 9999px;
       font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
     }
     .gmail-box {
-      background: rgba(6, 17, 11, 0.85);
+      background: var(--bg-input);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      padding: 1.25rem;
+      padding: 1.2rem;
       display: flex;
       flex-direction: column;
       gap: 1rem;
     }
     .guide-box {
-      background: rgba(0, 255, 157, 0.04);
-      border: 1px dashed rgba(0, 255, 157, 0.25);
+      background: var(--green-light);
+      border: 1px dashed var(--green-border);
       border-radius: var(--radius-md);
-      padding: 1rem;
-      font-size: 0.82rem;
+      padding: 0.95rem 1rem;
+      font-size: 0.81rem;
       color: var(--text-muted);
       line-height: 1.5;
     }
-    .guide-box strong {
-      color: var(--cyber-green);
-    }
-    .guide-box a {
-      color: var(--cyber-green);
-      text-decoration: underline;
-    }
+    .guide-box strong { color: var(--green-dark); }
+    .guide-box a { color: var(--green-primary); font-weight: 600; text-decoration: underline; }
   </style>
 </head>
 <body>
   <div class="login-container">
     <div class="login-card">
 
-      <!-- Header with Logo -->
       <div class="login-header">
         <div class="login-logo">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <path d="m9 12 2 2 4-4"/>
           </svg>
         </div>
-        <div>
-          <span class="mandatory-badge">Mandatory Live Gmail Gateway</span>
-          <h1 class="login-title" style="margin-top: 0.4rem;">PhishGuard Defense</h1>
-          <p class="login-subtitle">Connect your Gmail account to access the gateway. All threat detection operates in real-time on live inbox messages.</p>
-        </div>
+        <span class="mandatory-badge">Live Gmail Top-50 Sync</span>
+        <h1 class="login-title">PhishGuard</h1>
+        <p class="login-subtitle">Connect your Gmail to automatically sync and screen your 50 most recent emails.</p>
       </div>
 
-      <!-- Flash messages -->
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
           {% for category, message in messages %}
@@ -131,24 +122,16 @@
         {% endif %}
       {% endwith %}
 
-      <!-- Mandatory Gmail Login Form -->
       <form action="{{ url_for('main.login') }}" method="POST" class="scanner-form">
-        
         <div class="gmail-box">
           <div class="form-group">
-            <label for="gmail_address" class="form-label" style="display: flex; align-items: center; gap: 0.4rem;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect width="20" height="16" x="2" y="4" rx="2"/>
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-              </svg>
-              Gmail Address <span class="required">*</span>
-            </label>
+            <label for="gmail_address" class="form-label">Gmail Address <span class="required">*</span></label>
             <input 
               type="email" 
               name="gmail_address" 
               id="gmail_address" 
               class="form-control" 
-              placeholder="e.g. yourname@gmail.com" 
+              placeholder="yourname@gmail.com" 
               value="{{ gmail_address or '' }}" 
               required
               autofocus
@@ -156,13 +139,7 @@
           </div>
 
           <div class="form-group">
-            <label for="gmail_app_password" class="form-label" style="display: flex; align-items: center; gap: 0.4rem;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-              </svg>
-              Google 16-Character App Password <span class="required">*</span>
-            </label>
+            <label for="gmail_app_password" class="form-label">Google 16-Character App Password <span class="required">*</span></label>
             <input 
               type="password" 
               name="gmail_app_password" 
@@ -174,27 +151,16 @@
           </div>
         </div>
 
-        <!-- Submit Button -->
-        <button type="submit" class="btn btn-primary btn-block" style="padding: 0.9rem; font-size: 1rem; font-weight: 700;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
-            <polyline points="10 17 15 12 10 7"/>
-            <line x1="15" y1="12" x2="3" y2="12"/>
-          </svg>
-          Connect Live Gmail &amp; Enter Gateway &rarr;
+        <button type="submit" class="btn btn-primary btn-block" style="padding: 0.85rem; font-size: 0.96rem;">
+          Connect Gmail &amp; Sync Top 50 Mails &rarr;
         </button>
-
       </form>
 
-      <!-- Google App Password Helper Box -->
       <div class="guide-box">
-        <strong>⚡ Need a Google App Password?</strong><br>
+        <strong>How to get a Google App Password:</strong><br>
         1. Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>.<br>
-        2. In App Name, type <strong>PhishGuard</strong> and click <strong>Create</strong>.<br>
-        3. Copy the 16-character password and paste it above.<br>
-        <span style="font-size: 0.74rem; color: var(--text-dim); display: block; margin-top: 0.4rem;">
-          * Requires 2-Step Verification enabled on your Google account. Ensure IMAP is enabled in your Gmail settings.
-        </span>
+        2. Type <strong>PhishGuard</strong> and click <strong>Create</strong>.<br>
+        3. Paste the 16-character code above (requires 2-Step Verification).
       </div>
 
     </div>

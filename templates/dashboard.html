@@ -1,115 +1,67 @@
 {% extends "base.html" %}
 
-{% block title %}Executive Threat Dashboard - PhishGuard{% endblock %}
+{% block title %}Top 50 Mails - PhishGuard{% endblock %}
 
 {% block content %}
 <div class="page-container">
 
-  <!-- Header -->
-  <div class="page-header">
-    <div class="page-title-group">
-      <h1 class="page-title">Executive Security Dashboard</h1>
-      <p class="page-subtitle">Real-time telemetry, threat detection rates, and fleet health overview.</p>
-    </div>
-    <div class="header-actions">
-      <a href="{{ url_for('main.scanner_page') }}" class="btn btn-primary">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="8" x2="12" y2="16"/>
-          <line x1="8" y1="12" x2="16" y2="12"/>
+  <!-- Live Gmail Status Banner -->
+  <div class="card sync-banner">
+    <div class="sync-banner-left">
+      <div class="sync-icon-box">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect width="20" height="16" x="2" y="4" rx="2"/>
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
         </svg>
-        Scan New Email
-      </a>
-      <a href="{{ url_for('main.quarantine_page') }}" class="btn btn-secondary">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect width="18" height="18" x="3" y="3" rx="2"/>
-          <path d="M7 8h10"/>
-          <path d="M7 12h10"/>
-        </svg>
-        Open Quarantine Queue
-      </a>
-    </div>
-  </div>
-
-  <!-- Live Gmail Stream Monitor Banner -->
-  <div class="card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, rgba(9, 21, 15, 0.95), rgba(13, 30, 22, 0.95)); border: 1px solid {% if session.get('gmail') %}var(--cyber-green){% else %}var(--border-card){% endif %}; box-shadow: 0 0 20px {% if session.get('gmail') %}rgba(0, 255, 157, 0.15){% else %}transparent{% endif %};">
-    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-      <div style="display: flex; align-items: center; gap: 1rem;">
-        <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(0, 255, 157, 0.1); border: 1px solid rgba(0, 255, 157, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
-          {% if session.get('gmail') %}⚡{% else %}✉️{% endif %}
-        </div>
-        <div>
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #fff;">
-              {% if session.get('gmail') %}
-                Live Gmail Stream: <span class="text-cyber font-mono">{{ session.get('gmail') }}</span>
-              {% else %}
-                Live Gmail Account Not Linked
-              {% endif %}
-            </h3>
-            {% if session.get('gmail') %}
-              <span class="badge badge-success" style="font-size: 0.7rem; padding: 2px 8px;">CONNECTED &amp; ACTIVE</span>
-            {% else %}
-              <span class="badge badge-warning" style="font-size: 0.7rem; padding: 2px 8px;">SIMULATION READY</span>
-            {% endif %}
-          </div>
-          <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: var(--text-muted);">
-            {% if session.get('gmail') %}
-              Incoming emails from your inbox are screened in real-time by the PhishGuard heuristic threat engine.
-            {% else %}
-              Connect your Google Workspace or personal Gmail to screen live incoming emails directly into the quarantine queue.
-            {% endif %}
-          </p>
-        </div>
       </div>
-      <div style="display: flex; gap: 0.75rem; align-items: center;">
-        {% if session.get('gmail') %}
-          <div class="status-indicator" style="background: rgba(0, 255, 157, 0.08); border: 1px solid rgba(0, 255, 157, 0.35); padding: 0.5rem 1rem; border-radius: var(--radius-md);">
-            <span class="status-dot pulse"></span>
-            <span style="font-size: 0.85rem; font-weight: 700; color: var(--cyber-green);">Auto-Syncing Live Inbox</span>
-            <span id="auto-sync-status-time" style="font-size: 0.76rem; color: var(--text-dim); margin-left: 0.35rem;">(Active)</span>
-          </div>
-          <button type="button" class="btn btn-outline" onclick="document.getElementById('gmail-modal').classList.remove('hidden')">
-            Settings
-          </button>
-        {% else %}
-          <button type="button" class="btn btn-primary" onclick="document.getElementById('gmail-modal').classList.remove('hidden')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect width="20" height="16" x="2" y="4" rx="2"/>
-              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-            </svg>
-            Connect Gmail Account
-          </button>
-          <form action="{{ url_for('main.sync_gmail') }}" method="POST" style="margin: 0;">
-            <button type="submit" class="btn btn-outline" title="Run simulated live email ingestion feed">
-              Simulate Live Inbound Feed
-            </button>
-          </form>
-        {% endif %}
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <h1 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text-bright);">
+            Gmail Inbox: <span class="font-mono" style="color: var(--green-primary);">{{ session.get('gmail') }}</span>
+          </h1>
+          <span class="badge badge-success">AUTO-SYNC ACTIVE</span>
+        </div>
+        <p style="margin: 0.2rem 0 0 0; font-size: 0.84rem; color: var(--text-muted);">
+          Showing your 50 most recent Gmail messages screened by the supervised ML model.
+          <span id="auto-sync-status-time" style="color: var(--green-dark); font-weight: 600;"></span>
+        </p>
       </div>
     </div>
+
+    <form action="{{ url_for('main.sync_gmail') }}" method="POST" style="margin: 0;">
+      <button type="submit" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+        Sync Top 50 Mails
+      </button>
+    </form>
   </div>
 
-  <!-- Key Metrics Row -->
+  <!-- 4 Core Summary Cards -->
   <section class="stats-grid">
-    <div class="stat-card">
+    <div class="stat-card border-green">
       <div class="stat-header">
-        <span class="stat-label">Total Analyzed</span>
-        <div class="stat-icon icon-blue">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        <span class="stat-label">Synced Mails</span>
+        <div class="stat-icon icon-green">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="20" height="16" x="2" y="4" rx="2"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
           </svg>
         </div>
       </div>
       <div class="stat-value">{{ stats.total }}</div>
-      <div class="stat-subtext">Cumulative scanned messages</div>
+      <div class="stat-subtext">Top 50 most recent emails</div>
     </div>
 
     <div class="stat-card border-danger">
       <div class="stat-header">
         <span class="stat-label">Quarantined</span>
         <div class="stat-icon icon-red">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <line x1="12" y1="8" x2="12" y2="12"/>
             <line x1="12" y1="16" x2="12.01" y2="16"/>
@@ -117,14 +69,14 @@
         </div>
       </div>
       <div class="stat-value text-danger">{{ stats.quarantined }}</div>
-      <div class="stat-subtext">High risk threats intercepted</div>
+      <div class="stat-subtext">Phishing threats blocked</div>
     </div>
 
     <div class="stat-card border-warning">
       <div class="stat-header">
         <span class="stat-label">Needs Review</span>
         <div class="stat-icon icon-amber">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10"/>
             <line x1="12" y1="8" x2="12" y2="12"/>
             <line x1="12" y1="16" x2="12.01" y2="16"/>
@@ -132,149 +84,73 @@
         </div>
       </div>
       <div class="stat-value text-warning">{{ stats.review }}</div>
-      <div class="stat-subtext">Borderline suspicious emails</div>
+      <div class="stat-subtext">Borderline suspicious</div>
     </div>
 
     <div class="stat-card border-success">
       <div class="stat-header">
         <span class="stat-label">Delivered Safe</span>
-        <div class="stat-icon icon-emerald">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <div class="stat-icon icon-green">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
             <polyline points="22 4 12 14.01 9 11.01"/>
           </svg>
         </div>
       </div>
       <div class="stat-value text-success">{{ stats.delivered }}</div>
-      <div class="stat-subtext">Verified legitimate messages</div>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-header">
-        <span class="stat-label">Analyst Audits</span>
-        <div class="stat-icon icon-purple">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <polyline points="16 11 18 13 22 9"/>
-          </svg>
-        </div>
-      </div>
-      <div class="stat-value text-purple">{{ stats.overridden }}</div>
-      <div class="stat-subtext">Manual verdict dispositions</div>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-header">
-        <span class="stat-label">Fleet Threat Index</span>
-        <div class="stat-icon icon-cyan">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <path d="m4.93 4.93 4.24 4.24"/>
-            <path d="m14.83 9.17 4.24-4.24"/>
-            <circle cx="12" cy="12" r="2"/>
-          </svg>
-        </div>
-      </div>
-      <div class="stat-value text-cyan">{{ stats.avg_score }}%</div>
-      <div class="stat-subtext">Average fleet exposure score</div>
+      <div class="stat-subtext">Verified clean emails</div>
     </div>
   </section>
 
-  <!-- Three Quick-Action Jump Cards -->
-  <section class="action-cards-grid">
-    <a href="{{ url_for('main.scanner_page') }}" class="action-card">
-      <div>
-        <div class="action-card-header">
-          <div class="action-icon icon-blue">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
-              <path d="M12 12v9"/>
-              <path d="m8 17 4 4 4-4"/>
-            </svg>
-          </div>
-          <h3 class="action-title">Email Threat Scanner</h3>
-        </div>
-        <p class="action-desc mt-2">
-          Perform live risk analysis on incoming messages, test 1-click attack vectors, and inspect suspicious URLs.
-        </p>
-      </div>
-      <div class="action-footer">
-        Launch Threat Scanner &rarr;
-      </div>
-    </a>
-
-    <a href="{{ url_for('main.quarantine_page') }}" class="action-card">
-      <div>
-        <div class="action-card-header">
-          <div class="action-icon icon-red">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              <line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-          </div>
-          <h3 class="action-title">Quarantine & Message Queue</h3>
-        </div>
-        <p class="action-desc mt-2">
-          Filter and manage intercepted phishing emails, review suspect items, and audit decisions with security overrides.
-        </p>
-      </div>
-      <div class="action-footer">
-        Open Quarantine Queue &rarr;
-      </div>
-    </a>
-
-    <a href="{{ url_for('main.evaluation') }}" class="action-card">
-      <div>
-        <div class="action-card-header">
-          <div class="action-icon icon-purple">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="18" x2="18" y1="20" y2="10"/>
-              <line x1="12" x2="12" y1="20" y2="4"/>
-              <line x1="6" x2="6" y1="20" y2="14"/>
-            </svg>
-          </div>
-          <h3 class="action-title">Model Evaluation</h3>
-        </div>
-        <p class="action-desc mt-2">
-          Inspect confusion matrix benchmarks (TP, TN, FP, FN), model accuracy, precision, recall, and import CSV datasets.
-        </p>
-      </div>
-      <div class="action-footer">
-        View Benchmark Metrics &rarr;
-      </div>
-    </a>
-  </section>
-
-  <!-- Recent High-Risk Incidents Table -->
+  <!-- Unified Top 50 Mails Table -->
   <section class="card">
-    <div class="card-header card-header-split">
-      <div>
-        <h2 class="card-title">Recent Intercepted Incidents</h2>
-        <p class="card-subtitle">Latest 5 messages processed by the heuristic analysis engine</p>
+    <div class="toolbar">
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input 
+          type="text" 
+          id="table-search" 
+          class="search-input" 
+          placeholder="Search sender, subject, or reason..." 
+          onkeyup="filterMessages()"
+        >
+        <button type="button" class="search-clear hidden" id="search-clear-btn" onclick="clearSearch()">&times;</button>
       </div>
-      <a href="{{ url_for('main.quarantine_page') }}" class="btn btn-outline btn-sm">
-        View Full Quarantine Queue ({{ stats.total }}) &rarr;
-      </a>
+
+      <div class="filter-pills" id="filter-pills">
+        <button type="button" class="filter-pill active" data-filter="all" onclick="setFilter('all', this)">
+          All <span class="pill-count">{{ messages|length }}</span>
+        </button>
+        <button type="button" class="filter-pill filter-quarantined" data-filter="quarantined" onclick="setFilter('quarantined', this)">
+          Quarantined <span class="pill-count">{{ stats.quarantined }}</span>
+        </button>
+        <button type="button" class="filter-pill filter-review" data-filter="review" onclick="setFilter('review', this)">
+          Needs Review <span class="pill-count">{{ stats.review }}</span>
+        </button>
+        <button type="button" class="filter-pill filter-delivered" data-filter="delivered" onclick="setFilter('delivered', this)">
+          Delivered <span class="pill-count">{{ stats.delivered }}</span>
+        </button>
+      </div>
     </div>
 
     <div class="table-responsive">
-      <table class="data-table">
+      <table class="data-table" id="messages-table">
         <thead>
           <tr>
             <th style="width: 14%;">Status</th>
             <th style="width: 14%;">Risk Score</th>
             <th style="width: 38%;">Sender &amp; Subject</th>
-            <th style="width: 20%;">Primary Flag</th>
-            <th style="width: 14%;">Scanned</th>
+            <th style="width: 22%;">Classification Reason</th>
             <th style="text-align: right;">Action</th>
           </tr>
         </thead>
-        <tbody>
-          {% if recent_alerts %}
-            {% for msg in recent_alerts %}
-              <tr>
+        <tbody id="messages-tbody">
+          {% if messages %}
+            {% for msg in messages %}
+              <tr class="message-row" data-id="{{ msg.id }}" data-status="{{ msg.status }}" data-verdict="{{ msg.verdict }}" data-sender="{{ msg.sender|lower }}" data-subject="{{ msg.subject|lower }}" data-reason="{{ msg.reason|lower }}">
                 <td>
                   {% if msg.status == 'quarantined' %}
                     <span class="badge badge-danger">Quarantined</span>
@@ -283,47 +159,154 @@
                   {% else %}
                     <span class="badge badge-success">Delivered</span>
                   {% endif %}
+                  {% if msg.reviewed_verdict %}
+                    <div class="analyst-override-tag">Reviewed</div>
+                  {% endif %}
                 </td>
+
                 <td>
                   {% set score_pct = (msg.score * 100)|round|int %}
                   <div class="score-cell">
-                    <strong class="{% if score_pct >= 55 %}text-danger{% elif score_pct >= 35 %}text-warning{% else %}text-success{% endif %}">
-                      {{ score_pct }}%
-                    </strong>
+                    <div class="score-meta">
+                      <strong class="{% if score_pct >= 55 %}text-danger{% elif score_pct >= 35 %}text-warning{% else %}text-success{% endif %}">
+                        {{ score_pct }}%
+                      </strong>
+                    </div>
                     <div class="progress-bar-bg">
                       <div class="progress-bar-fill {% if score_pct >= 55 %}fill-danger{% elif score_pct >= 35 %}fill-warning{% else %}fill-success{% endif %}" style="width: {{ score_pct }}%;"></div>
                     </div>
                   </div>
                 </td>
+
                 <td>
                   <div class="email-meta-cell">
-                    <span class="email-sender">{{ msg.sender }}</span>
-                    <strong class="email-subject">{{ msg.subject }}</strong>
+                    <span class="email-sender" title="{{ msg.sender }}">{{ msg.sender }}</span>
+                    <strong class="email-subject" title="{{ msg.subject }}">{{ msg.subject }}</strong>
                   </div>
                 </td>
+
                 <td>
-                  <span class="reason-pill">{{ msg.reason.split(';')[0].strip() }}</span>
+                  <div class="reason-cell" title="{{ msg.reason }}">
+                    {% for item in msg.reason.split(';') %}
+                      {% set trimmed = item.strip() %}
+                      {% if trimmed %}
+                        <span class="reason-pill">{{ trimmed }}</span>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
                 </td>
-                <td><span class="time-cell">{{ msg.received_at[:10] }}</span></td>
+
                 <td style="text-align: right;">
-                  <a href="{{ url_for('main.quarantine_page') }}" class="btn btn-sm btn-outline">
-                    Inspect
-                  </a>
+                  <div class="table-actions">
+                    <button 
+                      type="button" 
+                      class="btn btn-sm btn-outline" 
+                      onclick="openDetailModal({{ msg.id }}, {{ msg|tojson|safe }})"
+                    >
+                      Inspect
+                    </button>
+                    <form action="{{ url_for('main.delete_message', message_id=msg.id) }}" method="POST" class="inline-form" onsubmit="return confirm('Delete this email from queue?');">
+                      <button type="submit" class="btn-icon-danger" title="Delete">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <polyline points="3 6 5 6 21 6"/>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        </svg>
+                      </button>
+                    </form>
+                  </div>
                 </td>
               </tr>
             {% endfor %}
           {% else %}
-            <tr>
-              <td colspan="6" class="empty-state">
-                <h4>No Messages Intercepted Yet</h4>
-                <p>Run a test scan on the Email Scanner page.</p>
+            <tr id="empty-row">
+              <td colspan="5" class="empty-state">
+                <div class="empty-content">
+                  <h4>No Emails Synced Yet</h4>
+                  <p>Click "Sync Top 50 Mails" above to fetch your 50 most recent emails from Gmail.</p>
+                </div>
               </td>
             </tr>
           {% endif %}
+          <tr id="no-filter-match-row" class="hidden">
+            <td colspan="5" class="empty-state">
+              <div class="empty-content">
+                <h4>No Matching Emails</h4>
+                <p>No emails match your search or filter.</p>
+                <button type="button" class="btn btn-sm btn-outline mt-2" onclick="resetFilters()">Reset Filters</button>
+              </div>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
   </section>
 
+</div>
+
+<!-- Inspection Modal -->
+<div class="modal-backdrop hidden" id="detail-modal" onclick="closeModalOnBackdrop(event)">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title-group">
+        <h3 class="modal-title" id="modal-title">Email Details</h3>
+        <span id="modal-status-badge" class="badge"></span>
+      </div>
+      <button type="button" class="modal-close" onclick="closeDetailModal()">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Sender</span>
+          <span class="meta-value font-mono" id="modal-sender"></span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Risk Score</span>
+          <span class="meta-value font-bold" id="modal-score"></span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Status</span>
+          <span class="meta-value" id="modal-status"></span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Synced At</span>
+          <span class="meta-value font-mono" id="modal-time"></span>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <span class="section-title">Subject</span>
+        <div class="subject-box" id="modal-subject"></div>
+      </div>
+
+      <div class="modal-section">
+        <span class="section-title">Detection Reason</span>
+        <div class="reasons-box" id="modal-reasons"></div>
+      </div>
+
+      <div class="modal-section">
+        <div class="section-title-row">
+          <span class="section-title">Email Content</span>
+          <button type="button" class="btn-text" onclick="copyModalBody()">Copy Text</button>
+        </div>
+        <pre class="body-box" id="modal-body"></pre>
+      </div>
+
+      <div class="modal-review-panel">
+        <div class="review-panel-title">Manual Override</div>
+        <p class="review-panel-desc">Mark this email as Phishing or Safe if needed.</p>
+        <form id="modal-review-form" method="POST" action="">
+          <div class="review-button-group">
+            <button type="submit" name="decision" value="phishing" class="btn btn-danger flex-1">
+              Quarantine (Phishing)
+            </button>
+            <button type="submit" name="decision" value="legitimate" class="btn btn-success flex-1">
+              Mark as Safe
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

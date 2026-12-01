@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}PhishGuard - Email & URL Phishing Defense Gateway{% endblock %}</title>
+  <title>{% block title %}PhishGuard - Gmail Phishing Protection{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,167 +15,67 @@
     <div class="nav-container">
       <a href="{{ url_for('main.dashboard') }}" class="brand">
         <div class="brand-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <path d="m9 12 2 2 4-4"/>
           </svg>
         </div>
         <div class="brand-text">
           <span class="brand-title">PhishGuard</span>
-          <span class="brand-badge">Gateway v2.4</span>
         </div>
       </a>
 
       <nav class="nav-links">
-        <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect width="7" height="9" x="3" y="3" rx="1"/>
-            <rect width="7" height="5" x="14" y="3" rx="1"/>
-            <rect width="7" height="9" x="14" y="12" rx="1"/>
-            <rect width="7" height="5" x="3" y="16" rx="1"/>
+        <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint in ('main.dashboard', 'main.quarantine_page') %}active{% endif %}">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="20" height="16" x="2" y="4" rx="2"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
           </svg>
-          Dashboard
-        </a>
-
-        <a href="{{ url_for('main.scanner_page') }}" class="nav-link {% if request.endpoint == 'main.scanner_page' %}active{% endif %}">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
-            <path d="M12 12v9"/>
-            <path d="m8 17 4 4 4-4"/>
-          </svg>
-          Email Scanner
-        </a>
-
-        <a href="{{ url_for('main.quarantine_page') }}" class="nav-link {% if request.endpoint == 'main.quarantine_page' %}active{% endif %}">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect width="18" height="18" x="3" y="3" rx="2"/>
-            <path d="M7 8h10"/>
-            <path d="M7 12h10"/>
-            <path d="M7 16h10"/>
-          </svg>
-          Quarantine Queue
+          Top 50 Mails
         </a>
 
         <a href="{{ url_for('main.evaluation') }}" class="nav-link {% if request.endpoint == 'main.evaluation' %}active{% endif %}">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" x2="18" y1="20" y2="10"/>
             <line x1="12" x2="12" y1="20" y2="4"/>
             <line x1="6" x2="6" y1="20" y2="14"/>
           </svg>
-          Model Evaluation
+          Model Accuracy
         </a>
       </nav>
 
-      <!-- User & Gmail Actions in Navbar -->
+      <!-- Gmail Status & Logout -->
       <div class="nav-actions">
         {% if session.get('gmail') %}
-          <div class="status-indicator" style="background: rgba(0, 255, 157, 0.08); border: 1px solid rgba(0, 255, 157, 0.3); padding: 0.35rem 0.85rem; border-radius: var(--radius-md);" title="Gmail Auto-Sync active. Continuously screens incoming emails in the background.">
+          <div class="status-indicator" title="Auto-Sync active every 15s">
             <span class="status-dot pulse" id="nav-auto-sync-dot"></span>
-            <span style="font-size: 0.78rem; font-weight: 700; color: var(--cyber-green);">⚡ Auto-Sync Active</span>
-            <span class="status-text font-mono" style="font-size: 0.74rem; margin-left: 0.25rem;">({{ session.get('gmail') }})</span>
+            <span>Auto-Sync</span>
+            <span class="font-mono" style="font-size: 0.76rem;">({{ session.get('gmail') }})</span>
           </div>
-        {% else %}
-          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('gmail-modal').classList.remove('hidden')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect width="20" height="16" x="2" y="4" rx="2"/>
-              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-            </svg>
-            + Connect Gmail
-          </button>
+          <form action="{{ url_for('main.sync_gmail') }}" method="POST" style="margin: 0;">
+            <button type="submit" class="btn btn-primary btn-sm">Sync Top 50</button>
+          </form>
         {% endif %}
 
         {% if session.get('user') %}
-          <div style="display: flex; align-items: center; gap: 0.65rem;">
-            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">👤 {{ session.get('user') }}</span>
-            <a href="{{ url_for('main.logout') }}" class="btn btn-ghost btn-sm" title="Sign out">
-              Logout
-            </a>
-          </div>
+          <a href="{{ url_for('main.logout') }}" class="btn btn-ghost btn-sm" title="Sign out">
+            Logout
+          </a>
         {% endif %}
       </div>
     </div>
   </header>
-
-  <!-- Connect Gmail Modal -->
-  <div class="modal-backdrop hidden" id="gmail-modal" onclick="if(event.target.id==='gmail-modal') this.classList.add('hidden')">
-    <div class="modal-card" style="max-width: 500px;">
-      <div class="modal-header">
-        <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect width="20" height="16" x="2" y="4" rx="2"/>
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-          </svg>
-          Connect Gmail for Live Scanning
-        </h3>
-        <button type="button" class="modal-close" onclick="document.getElementById('gmail-modal').classList.add('hidden')">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p style="font-size: 0.85rem; color: var(--text-muted);">
-          Enter your Gmail address and 16-character Google App Password to pull incoming messages directly into PhishGuard.
-        </p>
-        <form action="{{ url_for('main.connect_gmail') }}" method="POST" class="scanner-form">
-          <div class="form-group">
-            <label class="form-label">Gmail Address <span class="required">*</span></label>
-            <input type="email" name="gmail_address" class="form-control" value="{{ session.get('gmail', '') }}" placeholder="yourname@gmail.com" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Google App Password <span class="required">*</span></label>
-            <input type="password" name="gmail_app_password" class="form-control" placeholder="16-character App Password" required>
-            <span style="font-size: 0.74rem; color: var(--text-dim); display: block; margin-top: 4px;">
-              Generated from: Google Account ➔ Security ➔ 2-Step Verification ➔ App Passwords.
-            </span>
-          </div>
-          <div class="form-actions mt-2">
-            <button type="submit" class="btn btn-primary flex-1">Save & Connect Inbox</button>
-          </div>
-        </form>
-
-        <div style="border-top: 1px solid var(--border-subtle); padding-top: 1rem; margin-top: 0.5rem;">
-          <form action="{{ url_for('main.sync_gmail') }}" method="POST">
-            <input type="hidden" name="demo" value="1">
-            <button type="submit" class="btn btn-secondary btn-block btn-sm">
-              ⚡ Test Simulated Live Incoming Stream (No password needed)
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- Flash Messages Banner -->
   <div class="flash-wrapper">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         {% for category, message in messages %}
-          <div class="alert alert-{{ category }} animate-fade-in" role="alert">
+          <div class="alert alert-{{ category }}" role="alert">
             <div class="alert-content">
-              {% if category == 'success' %}
-                <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                  <polyline points="22 4 12 14.01 9 11.01"/>
-                </svg>
-              {% elif category == 'error' %}
-                <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <line x1="12" y1="8" x2="12" y2="12"/>
-                  <line x1="12" y1="16" x2="12.01" y2="16"/>
-                </svg>
-              {% elif category == 'warning' %}
-                <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-                  <line x1="12" y1="9" x2="12" y2="13"/>
-                  <line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-              {% else %}
-                <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <line x1="12" y1="16" x2="12" y2="12"/>
-                  <line x1="12" y1="8" x2="12.01" y2="8"/>
-                </svg>
-              {% endif %}
-              <span class="alert-text">{{ message }}</span>
+              <span>{{ message }}</span>
             </div>
-            <button type="button" class="alert-close" onclick="this.parentElement.remove()" aria-label="Close notification">&times;</button>
+            <button type="button" class="alert-close" onclick="this.parentElement.remove()" aria-label="Close">&times;</button>
           </div>
         {% endfor %}
       {% endif %}
@@ -187,19 +87,16 @@
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Footer -->
+  <!-- Simple Footer -->
   <footer class="footer">
     <div class="footer-container">
-      <div class="footer-left">
-        <span class="footer-brand">PhishGuard Cyber Defense Gateway</span>
-        <span class="footer-desc">Autonomous multi-vector heuristic screening & live Gmail threat quarantine.</span>
+      <div>
+        <span class="footer-brand">PhishGuard</span>
+        <span class="footer-desc">Supervised Gmail Phishing Protection (PhishTank + TF-IDF)</span>
       </div>
-      <div class="footer-right">
-        <span class="status-indicator">
-          <span class="status-dot pulse"></span>
-          <span style="font-size: 0.8rem; color: var(--cyber-green); font-weight: 600;">Live Gmail IMAP Gateway Active</span>
-        </span>
-        <span class="footer-version">v2.4.0 • SQLite Connected</span>
+      <div class="status-indicator" style="font-size: 0.76rem; padding: 0.3rem 0.75rem;">
+        <span class="status-dot pulse"></span>
+        <span>Live Gmail Sync Active</span>
       </div>
     </div>
   </footer>
