@@ -384,13 +384,23 @@ def render_top_50_tab(gmail_addr, app_pass):
     # Summary Table
     table_data = []
     for r in filtered:
-        badge_txt = "🔴 Quarantined" if r["status"] == "quarantined" else ("🟡 Needs Review" if r["status"] == "review" else "🟢 Delivered")
+        raw_subj = r["subject"]
+        if r["status"] == "quarantined":
+            badge_txt = "🚨 Quarantined"
+            subj_txt = raw_subj if raw_subj.lstrip().startswith(("🚨", "⛔")) else f"🚨 {raw_subj}"
+        elif r["status"] == "review":
+            badge_txt = "⚠️ Needs Review"
+            subj_txt = raw_subj if raw_subj.lstrip().startswith("⚠️") else f"⚠️ {raw_subj}"
+        else:
+            badge_txt = "✅ Delivered"
+            subj_txt = raw_subj
+
         table_data.append({
             "ID": r["id"],
             "Status": badge_txt,
             "Risk": f"{int(round(r['score'] * 100))}%",
             "Sender": r["sender"],
-            "Subject": r["subject"],
+            "Subject": subj_txt,
             "Reason": r["reason"],
         })
 
@@ -402,7 +412,18 @@ def render_top_50_tab(gmail_addr, app_pass):
 
     # Inspect & Override Selected Email
     st.markdown("### Inspect & Override Email")
-    options = {f"#{r['id']} | [{r['status'].upper()}] {r['subject'][:60]} — {r['sender'][:35]}": r for r in filtered}
+
+    def _format_option(r):
+        if r["status"] == "quarantined":
+            icon = "🚨"
+        elif r["status"] == "review":
+            icon = "⚠️"
+        else:
+            icon = "✅"
+        clean_subj = r["subject"].lstrip("🚨⚠️ ").strip() or r["subject"]
+        return f"{icon} #{r['id']} | [{r['status'].upper()}] {clean_subj[:60]} — {r['sender'][:35]}"
+
+    options = {_format_option(r): r for r in filtered}
     selected_label = st.selectbox("Select an email to inspect full content or change status:", list(options.keys()))
     if selected_label:
         msg = options[selected_label]

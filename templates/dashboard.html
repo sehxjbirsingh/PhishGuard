@@ -153,11 +153,11 @@
               <tr class="message-row" data-id="{{ msg.id }}" data-status="{{ msg.status }}" data-verdict="{{ msg.verdict }}" data-sender="{{ msg.sender|lower }}" data-subject="{{ msg.subject|lower }}" data-reason="{{ msg.reason|lower }}">
                 <td>
                   {% if msg.status == 'quarantined' %}
-                    <span class="badge badge-danger">Quarantined</span>
+                    <span class="badge badge-danger">🚨 Quarantined</span>
                   {% elif msg.status == 'review' %}
-                    <span class="badge badge-warning">Needs Review</span>
+                    <span class="badge badge-warning">⚠️ Needs Review</span>
                   {% else %}
-                    <span class="badge badge-success">Delivered</span>
+                    <span class="badge badge-success">✅ Delivered</span>
                   {% endif %}
                   {% if msg.reviewed_verdict %}
                     <div class="analyst-override-tag">Reviewed</div>
@@ -181,7 +181,9 @@
                 <td>
                   <div class="email-meta-cell">
                     <span class="email-sender" title="{{ msg.sender }}">{{ msg.sender }}</span>
-                    <strong class="email-subject" title="{{ msg.subject }}">{{ msg.subject }}</strong>
+                    <strong class="email-subject" title="{{ msg.subject }}">
+                      {% if msg.status == 'quarantined' %}🚨 {% elif msg.status == 'review' and not msg.subject.lstrip().startswith('⚠️') %}⚠️ {% endif %}{{ msg.subject }}
+                    </strong>
                   </div>
                 </td>
 
