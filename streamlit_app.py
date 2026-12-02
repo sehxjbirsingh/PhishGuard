@@ -845,6 +845,30 @@ def status_icon(status, size=15):
     return f'<span class="sg-status-icon">{icon(name, size)}</span>' if name else ""
 
 
+# Plain-text symbols for places that can't render SVG (the canvas dataframe and
+# the selectbox). Geometric/math glyphs, not emoji, so they stay monochrome and
+# take the cell's text color: ⊘ blocked, ▲ warning, ✓ safe.
+STATUS_GLYPH = {"quarantined": "⊘", "review": "▲", "delivered": "✓"}
+_STATUS_CELL_COLORS = {
+    "quarantined": ("#FF8A8A", "#2A1C1A"),
+    "review": ("#F2C46D", "#2A2519"),
+    "delivered": ("#7DD8A8", ""),
+}
+
+
+def status_text(status):
+    status = status if status in LANES else "delivered"
+    return f"{STATUS_GLYPH[status]}  {LANES[status]['name']}"
+
+
+def _status_cell_style(value):
+    for status, (fg, bg) in _STATUS_CELL_COLORS.items():
+        if str(value).endswith(LANES[status]["name"]):
+            css = f"color: {fg}; font-weight: 600;"
+            return css + (f" background-color: {bg};" if bg else "")
+    return ""
+
+
 def lane_rows_html(items, slots=LANE_SLOTS, status=None):
     """items: list of (subject, meta) tuples. Always renders `slots` rows so every
     lane card has the same height; missing rows become dashed placeholders."""
@@ -1317,7 +1341,7 @@ def render_top_50_tab(gmail_addr, app_pass):
 
     table_rows = [
         {
-            "Status": LANES.get(r["status"], LANES["delivered"])["name"],
+            "Status": status_text(r["status"]),
             "Risk": int(round(r["score"] * 100)),
             "Sender": _split_sender(r["sender"])[0],
             "Subject": r["subject"],
@@ -1327,16 +1351,17 @@ def render_top_50_tab(gmail_addr, app_pass):
     ]
     # Fixed pixel widths that sum to less than the 1176px content width, so the
     # table never needs a horizontal scrollbar and REASON stays fully visible.
+    table_df = pd.DataFrame(table_rows)
     st.dataframe(
-        pd.DataFrame(table_rows),
+        table_df.style.map(_status_cell_style, subset=["Status"]),
         width="stretch",
         hide_index=True,
         row_height=44,
         column_config={
-            "Status": st.column_config.TextColumn("STATUS", width=118),
+            "Status": st.column_config.TextColumn("STATUS", width=146),
             "Risk": st.column_config.ProgressColumn("RISK", min_value=0, max_value=100, format="%d%%", width=130),
             "Sender": st.column_config.TextColumn("SENDER", width=130),
-            "Subject": st.column_config.TextColumn("SUBJECT", width=400),
+            "Subject": st.column_config.TextColumn("SUBJECT", width=372),
             "Reason": st.column_config.TextColumn(
                 "REASON",
                 width=360,
@@ -1358,7 +1383,7 @@ def render_top_50_tab(gmail_addr, app_pass):
     def _format_option(rid):
         r = by_id[rid]
         s_name, _ = _split_sender(r["sender"])
-        return f"{LANES.get(r['status'], LANES['delivered'])['name']} · {r['subject'][:70]} — {s_name[:32]}"
+        return f"{status_text(r['status'])} · {r['subject'][:70]} — {s_name[:32]}"
 
     selected_id = st.selectbox(
         "Select message to inspect",
