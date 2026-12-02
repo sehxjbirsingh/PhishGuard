@@ -20,1266 +20,826 @@ from gmail_sync import (
 )
 
 st.set_page_config(
-    page_title="PhishGuard — Gmail Security Console",
+    page_title="PhishGuard",
     page_icon=":material/shield:",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
 # ------------------------------------------------------------------------------
-# Design System CSS (Tokens, Base, Layout, Components, Screens, Responsive)
+# "Signal" design system: one style block, injected once.
+# 1) fonts + tokens  2) Streamlit overrides  3) components
+# 4) landing  5) app screens  6) responsive
 # ------------------------------------------------------------------------------
 st.markdown(
     """
-    <style>
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
-
-      /* 1. Tokens */
-      :root {
-        /* Isometric Graphite: layered graphite slabs, steel-teal accent */
-        --bg: #14161A;
-        --surface: #1E2126;
-        --subtle: #262A30;
-        --border: #31363D;
-        --border-strong: #434951;
-        --text: #E8EAED;
-        --text-secondary: #AEB4BD;
-        --text-muted: #8A919B;
-        --text-dim: #5F666F;
-        --accent: #5FD4C4;
-        --accent-hover: #46BFAE;
-        --accent-soft: rgba(95, 212, 196, 0.10);
-        --accent-border: rgba(95, 212, 196, 0.32);
-        --on-accent: #0E1714;
-
-        --danger: #F87171;
-        --danger-bg: rgba(248, 113, 113, 0.10);
-        --danger-border: rgba(248, 113, 113, 0.34);
-        --warning: #FBBF24;
-        --warning-bg: rgba(251, 191, 36, 0.10);
-        --warning-border: rgba(251, 191, 36, 0.34);
-        --safe: #4ADE80;
-        --safe-bg: rgba(74, 222, 128, 0.09);
-        --safe-border: rgba(74, 222, 128, 0.30);
-
-        --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-        --radius-ctrl: 6px;
-        --radius-card: 8px;
-        /* Isometric extrusion: hard, unblurred offset = slab thickness */
-        --iso-depth: #0A0B0D;
-        --iso-edge: #2B3037;
-        --shadow-sm: 4px 4px 0 var(--iso-depth);
-        --shadow-iso: 1px 1px 0 var(--iso-edge), 2px 2px 0 var(--iso-edge), 6px 6px 0 var(--iso-depth);
-        --shadow-iso-sm: 1px 1px 0 var(--iso-edge), 3px 3px 0 var(--iso-depth);
-
-        --sp-1: 8px;
-        --sp-2: 16px;
-        --sp-3: 24px;
-        --sp-4: 32px;
-      }
-
-      /* 2. Base */
-      html, body, .stApp {
-        background-color: var(--bg) !important;
-        color: var(--text) !important;
-        font-family: var(--font-sans) !important;
-      }
-
-      .stApp * {
-        font-variant-numeric: tabular-nums;
-      }
-
-      code, pre, .pg-mono {
-        font-family: var(--font-mono) !important;
-      }
-
-      /* Hide Streamlit chrome */
-      #MainMenu,
-      footer,
-      header[data-testid="stHeader"] [data-testid="stToolbar"],
-      [data-testid="stDecoration"],
-      [data-testid="stStatusWidget"] {
-        display: none !important;
-        visibility: hidden !important;
-      }
-
-      header[data-testid="stHeader"] {
-        background: transparent !important;
-        height: 0 !important;
-        min-height: 0 !important;
-      }
-
-      /* 3. Layout */
-      .block-container {
-        max-width: 1200px !important;
-        margin: 0 auto !important;
-        padding: 24px 32px 48px 32px !important;
-      }
-
-      /* 4. Components */
-      /* Tabs: text tabs with 2px accent underline, no pill fill */
-      [data-baseweb="tab-list"] {
-        gap: 24px !important;
-        border-bottom: 1px solid var(--border) !important;
-        background: transparent !important;
-        padding-bottom: 0 !important;
-        margin-bottom: 24px !important;
-      }
-
-      [data-baseweb="tab"] {
-        background: transparent !important;
-        border: none !important;
-        border-bottom: 2px solid transparent !important;
-        padding: 10px 2px !important;
-        margin-bottom: -1px !important;
-        color: var(--text-secondary) !important;
-        font-size: 14px !important;
-        font-weight: 500 !important;
-        border-radius: 0 !important;
-        transition: color 150ms ease, border-color 150ms ease !important;
-      }
-
-      [data-baseweb="tab"]:hover {
-        color: var(--text) !important;
-      }
-
-      [data-baseweb="tab"][aria-selected="true"] {
-        color: var(--accent) !important;
-        font-weight: 600 !important;
-        border-bottom: 2px solid var(--accent) !important;
-      }
-
-      [data-baseweb="tab-highlight"],
-      [data-baseweb="tab-border"] {
-        display: none !important;
-      }
-
-      /* Buttons: 40px height, 8px radius, no transforms */
-      .stButton > button,
-      .stFormSubmitButton > button,
-      .stDownloadButton > button {
-        min-height: 40px !important;
-        height: 40px !important;
-        border-radius: var(--radius-ctrl) !important;
-        font-family: var(--font-sans) !important;
-        font-size: 14px !important;
-        font-weight: 500 !important;
-        padding: 0 16px !important;
-        box-shadow: none !important;
-        transform: none !important;
-        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
-      }
-
-      .stButton > button:focus-visible,
-      .stFormSubmitButton > button:focus-visible,
-      .stDownloadButton > button:focus-visible {
-        outline: 2px solid var(--accent) !important;
-        outline-offset: 2px !important;
-      }
-
-      .stButton > button[kind="primary"],
-      .stFormSubmitButton > button[kind="primary"],
-      .stFormSubmitButton > button[kind="primaryFormSubmit"],
-      [data-testid="stBaseButton-primaryFormSubmit"] {
-        background-color: var(--accent) !important;
-        border: 1px solid var(--accent) !important;
-        color: var(--on-accent) !important;
-      }
-
-      .stButton > button[kind="primary"]:hover,
-      .stButton > button[kind="primary"]:active,
-      .stButton > button[kind="primary"]:focus,
-      .stFormSubmitButton > button[kind="primary"]:hover,
-      .stFormSubmitButton > button[kind="primary"]:active,
-      .stFormSubmitButton > button[kind="primary"]:focus,
-      .stFormSubmitButton > button[kind="primaryFormSubmit"]:hover,
-      .stFormSubmitButton > button[kind="primaryFormSubmit"]:active,
-      .stFormSubmitButton > button[kind="primaryFormSubmit"]:focus,
-      [data-testid="stBaseButton-primaryFormSubmit"]:hover,
-      [data-testid="stBaseButton-primaryFormSubmit"]:active,
-      [data-testid="stBaseButton-primaryFormSubmit"]:focus {
-        background-color: var(--accent-hover) !important;
-        border-color: var(--accent-hover) !important;
-        color: var(--on-accent) !important;
-      }
-
-      .stButton > button[kind="primary"]:disabled,
-      .stFormSubmitButton > button[kind="primary"]:disabled {
-        background-color: var(--subtle) !important;
-        border: 1px solid var(--border) !important;
-        color: var(--text-dim) !important;
-        cursor: not-allowed !important;
-      }
-
-      .stButton > button[kind="secondary"],
-      .stDownloadButton > button {
-        background-color: var(--surface) !important;
-        border: 1px solid var(--border-strong) !important;
-        color: var(--text) !important;
-      }
-
-      .stButton > button[kind="secondary"]:hover,
-      .stDownloadButton > button:hover {
-        background-color: var(--subtle) !important;
-        border-color: var(--border-strong) !important;
-      }
-
-      .stButton > button[kind="tertiary"] {
-        background: transparent !important;
-        border: 1px solid transparent !important;
-        color: var(--text-secondary) !important;
-        padding: 0 10px !important;
-      }
-
-      .stButton > button[kind="tertiary"]:hover {
-        background-color: var(--subtle) !important;
-        color: var(--text) !important;
-      }
-
-      /* Inputs & Selectbox */
-      .stTextInput input {
-        min-height: 40px !important;
-      }
-
-      [data-testid="stTextInputRootElement"],
-      [data-baseweb="input"],
-      [data-baseweb="base-input"],
-      [data-baseweb="select"] > div {
-        min-height: 40px !important;
-        border-radius: var(--radius-ctrl) !important;
-        border: 1px solid var(--border-strong) !important;
-        background-color: var(--surface) !important;
-        box-shadow: none !important;
-        font-size: 14px !important;
-        transition: border-color 150ms ease, box-shadow 150ms ease !important;
-      }
-
-      [data-testid="stTextInputRootElement"] > div,
-      [data-baseweb="input"] > div {
-        border: none !important;
-        background: transparent !important;
-      }
-
-      [data-testid="stTextInputRootElement"]:focus-within,
-      [data-baseweb="input"]:focus-within,
-      [data-baseweb="base-input"]:focus-within,
-      [data-baseweb="select"] > div:focus-within {
-        border-color: var(--accent) !important;
-        box-shadow: 0 0 0 3px rgba(95, 212, 196, 0.18) !important;
-      }
-
-      /* Segmented control polish */
-      [data-testid="stButtonGroup"] > div,
-      [data-baseweb="button-group"] {
-        background-color: var(--subtle) !important;
-        border: 1px solid var(--border) !important;
-        border-radius: 9999px !important;
-        padding: 3px !important;
-        gap: 2px !important;
-      }
-
-      [data-testid="stButtonGroup"] button,
-      [data-baseweb="button-group"] button {
-        border-radius: 9999px !important;
-        min-height: 32px !important;
-        height: 32px !important;
-        font-size: 13px !important;
-        font-weight: 500 !important;
-        border: none !important;
-        background: transparent !important;
-        color: var(--text-secondary) !important;
-        padding: 0 12px !important;
-        transition: background-color 150ms ease, color 150ms ease !important;
-      }
-
-      [data-testid="stButtonGroup"] button[aria-pressed="true"],
-      [data-testid="stButtonGroup"] button[kind="segmented_controlActive"],
-      [data-testid="stButtonGroup"] button[kind="pillsActive"],
-      [data-baseweb="button-group"] button[aria-pressed="true"] {
-        background-color: var(--surface) !important;
-        color: var(--text) !important;
-        font-weight: 600 !important;
-        box-shadow: var(--shadow-sm) !important;
-      }
-
-      /* Styled container borders */
-      [data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: var(--surface) !important;
-        border-color: var(--border) !important;
-        border-radius: var(--radius-card) !important;
-        box-shadow: var(--shadow-sm) !important;
-      }
-
-      /* Dataframe clean table look */
-      [data-testid="stDataFrame"] {
-        border: 1px solid var(--border) !important;
-        border-radius: var(--radius-card) !important;
-        background-color: var(--surface) !important;
-        box-shadow: var(--shadow-sm) !important;
-        overflow: hidden !important;
-      }
-
-      /* Reusable Badges & Icons */
-      .pg-icon {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        vertical-align: middle;
-        flex-shrink: 0;
-      }
-
-      .pg-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 3px 9px;
-        border-radius: 6px;
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 1.2;
-        letter-spacing: 0.01em;
-      }
-
-      .pg-badge-danger {
-        color: var(--danger);
-        background-color: var(--danger-bg);
-        border: 1px solid var(--danger-border);
-      }
-
-      .pg-badge-warning {
-        color: var(--warning);
-        background-color: var(--warning-bg);
-        border: 1px solid var(--warning-border);
-      }
-
-      .pg-badge-safe {
-        color: var(--safe);
-        background-color: var(--safe-bg);
-        border: 1px solid var(--safe-border);
-      }
-
-      .pg-badge-neutral {
-        color: var(--text-secondary);
-        background-color: var(--subtle);
-        border: 1px solid var(--border);
-      }
-
-      /* Stat Strip (single horizontal card split into 4 segments) */
-      .pg-stat-strip {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        background-color: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-card);
-        box-shadow: var(--shadow-sm);
-        overflow: hidden;
-        margin: 8px 0 24px 0;
-      }
-
-      .pg-stat-cell {
-        padding: 20px 24px;
-        border-right: 1px solid var(--border);
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-
-      .pg-stat-cell:last-child {
-        border-right: none;
-      }
-
-      .pg-stat-cell.is-highlight {
-        background-color: var(--subtle);
-      }
-
-      .pg-stat-cell.is-danger-tint {
-        background-color: var(--danger-bg);
-      }
-
-      .pg-stat-cell.is-warning-tint {
-        background-color: var(--warning-bg);
-      }
-
-      .pg-stat-label {
-        font-size: 12px;
-        font-weight: 500;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: var(--text-muted);
-      }
-
-      .pg-stat-value {
-        font-size: 40px;
-        font-weight: 600;
-        line-height: 1.08;
-        letter-spacing: -0.02em;
-        color: var(--text);
-        margin: 4px 0 2px 0;
-      }
-
-      .pg-stat-value.is-danger { color: var(--danger); }
-      .pg-stat-value.is-warning { color: var(--warning); }
-      .pg-stat-value.is-safe { color: var(--safe); }
-      .pg-stat-value.is-accent { color: var(--accent); }
-
-      .pg-stat-caption {
-        font-size: 12px;
-        color: var(--text-muted);
-        line-height: 1.35;
-      }
-
-      .pg-stat-caption.is-mono {
-        font-family: var(--font-mono);
-      }
-
-      /* 5. Screens */
-      /* Screen 1: Login */
-      .st-key-pg_login_wrap {
-        max-width: 420px !important;
-        margin: 32px auto 0 auto !important;
-      }
-
-      .st-key-pg_login_wrap [data-baseweb="base-input"],
-      .st-key-pg_login_wrap [data-baseweb="input"],
-      .st-key-pg_login_wrap .stTextInput input {
-        min-height: 44px !important;
-        height: 44px !important;
-      }
-
-      .pg-login-brand {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        margin-bottom: 16px;
-      }
-
-      .pg-shield-mark {
-        width: 36px;
-        height: 36px;
-        border-radius: 9px;
-        background-color: var(--accent);
-        color: var(--on-accent);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 10px;
-      }
-
-      .pg-login-wordmark {
-        font-size: 20px;
-        font-weight: 600;
-        color: var(--text);
-        letter-spacing: -0.02em;
-        line-height: 1.25;
-        margin: 0 0 6px 0;
-      }
-
-      .pg-login-prop {
-        font-size: 14px;
-        color: var(--text-secondary);
-        margin: 0;
-        line-height: 1.45;
-      }
-
-      .pg-helper-text {
-        font-size: 12px;
-        color: var(--text-muted);
-        margin: -4px 0 12px 0;
-        line-height: 1.45;
-      }
-
-      .pg-helper-text a {
-        color: var(--accent);
-        font-weight: 500;
-        text-decoration: underline;
-        text-underline-offset: 2px;
-      }
-
-      .pg-inline-error {
-        display: flex;
-        align-items: flex-start;
-        gap: 8px;
-        margin: 8px 0 4px 0;
-        padding: 10px 12px;
-        border-radius: var(--radius-ctrl);
-        background-color: var(--danger-bg);
-        border: 1px solid var(--danger-border);
-        color: var(--danger);
-        font-size: 13px;
-        line-height: 1.4;
-      }
-
-      .pg-trust-note {
-        text-align: center;
-        font-size: 12px;
-        color: var(--text-muted);
-        margin-top: 10px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-      }
-
-      /* Screen 2: Inbox Header Bar */
-      .pg-topbar-left {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        min-height: 44px;
-        flex-wrap: wrap;
-      }
-
-      .pg-logo-sm {
-        width: 28px;
-        height: 28px;
-        border-radius: 7px;
-        background-color: var(--accent);
-        color: var(--on-accent);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .pg-brand-name {
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--text);
-        letter-spacing: -0.01em;
-      }
-
-      .pg-account-mono {
-        font-family: var(--font-mono);
-        font-size: 13px;
-        color: var(--text-muted);
-        padding-left: 8px;
-        border-left: 1px solid var(--border);
-      }
-
-      .pg-sync-status {
-        display: inline-flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 7px;
-        font-size: 12px;
-        color: var(--text-secondary);
-        min-height: 40px;
-        width: 100%;
-        white-space: nowrap;
-      }
-
-      .pg-sync-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background-color: var(--safe);
-        display: inline-block;
-        animation: pgPulse 2.4s ease-in-out infinite;
-      }
-
-      @keyframes pgPulse {
-        0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.45); }
-        50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(74, 222, 128, 0); }
-      }
-
-      /* Attention bar button */
-      .st-key-pg_attention_btn .stButton > button,
-      .st-key-pg_attention_btn button[kind="secondary"] {
-        width: 100% !important;
-        min-height: 36px !important;
-        height: 36px !important;
-        background-color: var(--warning-bg) !important;
-        border: 1px solid var(--warning-border) !important;
-        color: var(--warning) !important;
-        justify-content: space-between !important;
-        font-size: 13px !important;
-        font-weight: 600 !important;
-        padding: 0 16px !important;
-        margin-bottom: 4px !important;
-      }
-
-      .st-key-pg_attention_btn .stButton > button:hover,
-      .st-key-pg_attention_btn button[kind="secondary"]:hover {
-        background-color: rgba(251, 191, 36, 0.16) !important;
-        border-color: var(--warning-border) !important;
-      }
-
-      /* Search input icon padding */
-      .st-key-pg_inbox_search [data-testid="stTextInputRootElement"],
-      .st-key-pg_inbox_search [data-baseweb="input"] {
-        padding-left: 34px !important;
-        position: relative !important;
-      }
-
-      .st-key-pg_inbox_search [data-testid="stTextInputRootElement"]::before,
-      .st-key-pg_inbox_search [data-baseweb="input"]::before {
-        content: "";
-        position: absolute;
-        left: 11px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 15px;
-        height: 15px;
-        background-color: var(--text-muted);
-        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat center / contain;
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat center / contain;
-        pointer-events: none;
-        z-index: 2;
-      }
-
-      .st-key-pg_sync_btn button,
-      .st-key-pg_logout_btn button {
-        white-space: nowrap !important;
-      }
-
-      /* Inspect Section */
-      .pg-section-head {
-        margin: 24px 0 12px 0;
-      }
-
-      .pg-section-head .pg-section-title {
-        font-size: 20px !important;
-        font-weight: 600 !important;
-        color: var(--text) !important;
-        letter-spacing: -0.01em !important;
-        line-height: 1.3 !important;
-        margin: 0 0 4px 0 !important;
-      }
-
-      .pg-section-head p {
-        font-size: 13px;
-        color: var(--text-muted);
-        margin: 0;
-      }
-
-      .pg-detail-top {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 16px;
-        padding-bottom: 16px;
-        border-bottom: 1px solid var(--border);
-        margin-bottom: 16px;
-        flex-wrap: wrap;
-      }
-
-      .pg-detail-subject {
-        font-size: 18px;
-        font-weight: 600;
-        color: var(--text);
-        line-height: 1.35;
-        margin: 0;
-        flex: 1 1 320px;
-      }
-
-      .pg-detail-status-wrap {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .pg-risk-meter-box {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 4px;
-        min-width: 96px;
-      }
-
-      .pg-risk-score-txt {
-        font-family: var(--font-mono);
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--text-secondary);
-      }
-
-      .pg-risk-track {
-        width: 96px;
-        height: 5px;
-        background-color: var(--subtle);
-        border-radius: 9999px;
-        overflow: hidden;
-      }
-
-      .pg-risk-fill {
-        height: 100%;
-        border-radius: 9999px;
-      }
-
-      .pg-meta-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px 24px;
-        margin-bottom: 16px;
-      }
-
-      .pg-meta-item-full {
-        grid-column: 1 / -1;
-      }
-
-      .pg-meta-lbl {
-        font-size: 12px;
-        font-weight: 500;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: var(--text-muted);
-        margin-bottom: 3px;
-      }
-
-      .pg-meta-val {
-        font-size: 14px;
-        color: var(--text);
-        word-break: break-word;
-      }
-
-      .pg-chip-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 6px;
-      }
-
-      .pg-chip {
-        display: inline-block;
-        font-family: var(--font-mono);
-        font-size: 12px;
-        color: var(--text-secondary);
-        background-color: var(--subtle);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 2px 8px;
-      }
-
-      .pg-body-panel {
-        background-color: var(--subtle);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-ctrl);
-        padding: 14px 16px;
-        font-size: 14px;
-        line-height: 1.6;
-        color: var(--text);
-        max-height: 220px;
-        overflow-y: auto;
-        white-space: pre-wrap;
-        word-break: break-word;
-        margin-bottom: 16px;
-      }
-
-      .pg-empty-body {
-        background-color: var(--subtle);
-        border: 1px dashed var(--border-strong);
-        border-radius: var(--radius-ctrl);
-        padding: 24px 16px;
-        text-align: center;
-        font-size: 13px;
-        color: var(--text-muted);
-        margin-bottom: 16px;
-      }
-
-      /* Inspect Action Buttons */
-      [class*="st-key-d_"] .stButton > button,
-      [class*="st-key-d_"] button[kind="tertiary"] {
-        background: transparent !important;
-        border: 1px solid transparent !important;
-        color: var(--danger) !important;
-        padding: 0 10px !important;
-      }
-
-      [class*="st-key-d_"] .stButton > button:hover,
-      [class*="st-key-d_"] button[kind="tertiary"]:hover {
-        background-color: var(--danger-bg) !important;
-        color: var(--danger) !important;
-      }
-
-      [class*="st-key-q_"] .stButton > button,
-      [class*="st-key-q_"] button[kind="secondary"] {
-        background-color: var(--surface) !important;
-        border: 1px solid var(--danger-border) !important;
-        color: var(--danger) !important;
-      }
-
-      [class*="st-key-q_"] .stButton > button:hover,
-      [class*="st-key-q_"] button[kind="secondary"]:hover {
-        background-color: var(--danger-bg) !important;
-        border-color: var(--danger-border) !important;
-      }
-
-      /* Screen 3: Model Accuracy */
-      .pg-eval-header {
-        margin-bottom: 16px;
-      }
-
-      .pg-eyebrow-row {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-bottom: 8px;
-      }
-
-      .pg-eyebrow {
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--accent);
-        background-color: var(--accent-soft);
-        border: 1px solid var(--accent-border);
-        padding: 2px 8px;
-        border-radius: 5px;
-      }
-
-      .pg-eval-title {
-        font-size: 28px;
-        font-weight: 600;
-        letter-spacing: -0.02em;
-        color: var(--text);
-        margin: 0 0 4px 0;
-        line-height: 1.2;
-      }
-
-      .pg-eval-sub {
-        font-size: 14px;
-        color: var(--text-secondary);
-        margin: 0;
-      }
-
-      .pg-panel-title {
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--text);
-        margin: 0 0 12px 0;
-      }
-
-      /* 2x2 Confusion Matrix (CSS Grid, zero stray table borders) */
-      .pg-cm-grid {
-        display: grid;
-        grid-template-columns: 20px 74px repeat(2, minmax(0, 1fr));
-        gap: 8px;
-        align-items: center;
-      }
-
-      .pg-cm-axis-top {
-        grid-column: 3 / 5;
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--text-muted);
-        text-align: center;
-      }
-
-      .pg-cm-axis-side {
-        grid-column: 1;
-        grid-row: 3 / 5;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        height: 100%;
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--text-muted);
-        writing-mode: vertical-rl;
-        transform: rotate(180deg);
-      }
-
-      .pg-cm-col-lbl {
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        text-align: center;
-        padding-bottom: 2px;
-      }
-
-      .pg-cm-row-lbl {
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        text-align: right;
-        padding-right: 6px;
-        white-space: nowrap;
-      }
-
-      .pg-cm-cell {
-        border-radius: 10px;
-        padding: 18px 12px;
-        text-align: center;
-        border: 1px solid var(--border);
-        background-color: var(--subtle);
-      }
-
-      .pg-cm-cell.is-correct {
-        background-color: var(--safe-bg);
-        border-color: var(--safe-border);
-      }
-
-      .pg-cm-cell.is-warn {
-        background-color: var(--warning-bg);
-        border-color: var(--warning-border);
-      }
-
-      .pg-cm-cell.is-err {
-        background-color: var(--danger-bg);
-        border-color: var(--danger-border);
-      }
-
-      .pg-cm-num {
-        font-size: 28px;
-        font-weight: 600;
-        line-height: 1.1;
-        color: var(--text);
-        letter-spacing: -0.02em;
-      }
-
-      .pg-cm-lbl {
-        font-size: 12px;
-        color: var(--text-secondary);
-        margin-top: 4px;
-      }
-
-      /* Dropzone & Custom CSV Banner */
-      .pg-csv-banner {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 10px 14px;
-        border-radius: var(--radius-ctrl);
-        background-color: var(--accent-soft);
-        border: 1px solid var(--accent-border);
-        color: var(--accent);
-        font-size: 13px;
-        font-weight: 500;
-        margin-bottom: 12px;
-      }
-
-      .pg-dropzone-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 10px;
-      }
-
-      .pg-dropzone-title {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        margin: 0;
-      }
-
-      [data-testid="stFileUploaderDropzone"] {
-        background-color: var(--subtle) !important;
-        border: 1px dashed var(--border-strong) !important;
-        border-radius: var(--radius-ctrl) !important;
-      }
-
-      /* Horizontal Signal Bars */
-      .pg-signal-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-top: 8px;
-      }
-
-      .pg-signal-row {
-        display: grid;
-        grid-template-columns: 112px 1fr 56px;
-        align-items: center;
-        gap: 10px;
-      }
-
-      .pg-signal-word {
-        font-family: var(--font-mono);
-        font-size: 12px;
-        color: var(--text);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .pg-signal-track {
-        height: 6px;
-        background-color: var(--subtle);
-        border-radius: 9999px;
-        overflow: hidden;
-      }
-
-      .pg-signal-bar {
-        height: 100%;
-        background-color: var(--accent);
-        border-radius: 9999px;
-      }
-
-      .pg-signal-val {
-        font-family: var(--font-mono);
-        font-size: 12px;
-        color: var(--text-muted);
-        text-align: right;
-      }
-
-
-      /* 7. Isometric Graphite layer */
-      .stApp {
-        background-color: var(--bg) !important;
-        background-image:
-          repeating-linear-gradient(30deg, transparent 0 27px, rgba(255, 255, 255, 0.022) 27px 28px),
-          repeating-linear-gradient(150deg, transparent 0 27px, rgba(255, 255, 255, 0.022) 27px 28px),
-          radial-gradient(ellipse at 50% -10%, rgba(95, 212, 196, 0.06), transparent 60%) !important;
-        background-attachment: fixed !important;
-      }
-
-      [data-testid="stWidgetLabel"] p,
-      .stTextInput label, .stSelectbox label {
-        color: var(--text-secondary) !important;
-      }
-
-      .stTextInput input,
-      [data-baseweb="select"] * {
-        color: var(--text) !important;
-      }
-
-      .stTextInput input::placeholder {
-        color: var(--text-dim) !important;
-      }
-
-      [data-baseweb="popover"] ul,
-      [data-baseweb="menu"] {
-        background-color: var(--surface) !important;
-        border: 1px solid var(--border-strong) !important;
-      }
-
-      [data-baseweb="menu"] li:hover,
-      [data-baseweb="menu"] [aria-selected="true"] {
-        background-color: var(--subtle) !important;
-      }
-
-      /* Extruded slabs: cards, stat strip, tables */
-      [data-testid="stVerticalBlockBorderWrapper"],
-      .pg-stat-strip,
-      [data-testid="stDataFrame"] {
-        box-shadow: var(--shadow-iso) !important;
-        border-top-color: var(--border-strong) !important;
-        border-left-color: var(--border-strong) !important;
-      }
-
-      .pg-stat-cell {
-        position: relative;
-      }
-
-      .pg-stat-cell::before {
-        content: "";
-        position: absolute;
-        top: 16px;
-        right: 16px;
-        width: 9px;
-        height: 9px;
-        transform: rotate(45deg) skew(-12deg, -12deg);
-        border: 1px solid var(--border-strong);
-        background: linear-gradient(135deg, var(--subtle), transparent);
-        opacity: 0.8;
-      }
-
-      .pg-stat-value {
-        font-family: var(--font-mono);
-        letter-spacing: -0.03em;
-      }
-
-      .pg-stat-value.is-accent {
-        text-shadow: 2px 2px 0 var(--iso-depth);
-      }
-
-      /* Buttons press into the surface */
-      .stButton > button[kind="primary"],
-      .stButton > button[kind="secondary"],
-      .stFormSubmitButton > button,
-      .stDownloadButton > button,
-      [data-testid="stBaseButton-primaryFormSubmit"] {
-        box-shadow: var(--shadow-iso-sm) !important;
-        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease,
-                    transform 90ms ease, box-shadow 90ms ease !important;
-      }
-
-      .stButton > button[kind="primary"],
-      .stFormSubmitButton > button,
-      [data-testid="stBaseButton-primaryFormSubmit"] {
-        box-shadow: 1px 1px 0 #2E8F82, 3px 3px 0 #1B5A52 !important;
-      }
-
-      .stButton > button[kind="primary"]:active,
-      .stButton > button[kind="secondary"]:active,
-      .stFormSubmitButton > button:active,
-      .stDownloadButton > button:active,
-      [data-testid="stBaseButton-primaryFormSubmit"]:active {
-        transform: translate(3px, 3px) !important;
-        box-shadow: 0 0 0 transparent !important;
-      }
-
-      /* Logo marks as isometric blocks */
-      .pg-shield-mark,
-      .pg-logo-sm {
-        box-shadow: 1px 1px 0 #2E8F82, 2px 2px 0 #2E8F82, 4px 4px 0 #1B5A52;
-      }
-
-      .pg-shield-mark { border-radius: 6px; }
-      .pg-logo-sm { border-radius: 5px; }
-
-      /* Tabs: slab underline */
-      [data-baseweb="tab"][aria-selected="true"] {
-        border-bottom: 3px solid var(--accent) !important;
-        text-shadow: 0 0 12px rgba(95, 212, 196, 0.25);
-      }
-
-      /* Segmented control: raised active tile */
-      [data-testid="stButtonGroup"] button[aria-pressed="true"],
-      [data-testid="stButtonGroup"] button[kind="segmented_controlActive"],
-      [data-testid="stButtonGroup"] button[kind="pillsActive"],
-      [data-baseweb="button-group"] button[aria-pressed="true"] {
-        background-color: var(--border-strong) !important;
-        box-shadow: 2px 2px 0 var(--iso-depth) !important;
-      }
-
-      /* Confusion matrix cells as raised tiles */
-      .pg-cm-cell {
-        box-shadow: 3px 3px 0 var(--iso-depth);
-        border-radius: 6px;
-      }
-
-      .pg-cm-num { font-family: var(--font-mono); }
-
-      /* Bars as flat isometric beams */
-      .pg-signal-track,
-      .pg-risk-track {
-        border-radius: 2px;
-        box-shadow: inset 1px 1px 0 var(--iso-depth);
-      }
-
-      .pg-signal-bar,
-      .pg-risk-fill {
-        border-radius: 2px;
-        background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 55%);
-      }
-
-      .pg-chip,
-      .pg-badge {
-        box-shadow: 2px 2px 0 var(--iso-depth);
-      }
-
-      .pg-body-panel {
-        box-shadow: inset 2px 2px 0 var(--iso-depth);
-      }
-
-      ::-webkit-scrollbar { width: 10px; height: 10px; }
-      ::-webkit-scrollbar-track { background: var(--bg); }
-      ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
-
-      /* 6. Responsive */
-      @media (max-width: 768px) {
-        .block-container {
-          padding: 16px 16px 36px 16px !important;
-        }
-        .pg-stat-strip {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        .pg-stat-cell {
-          border-bottom: 1px solid var(--border);
-          padding: 16px;
-        }
-        .pg-stat-cell:nth-child(2n) {
-          border-right: none;
-        }
-        .pg-stat-cell:nth-last-child(-n+2) {
-          border-bottom: none;
-        }
-        .pg-stat-value {
-          font-size: 30px;
-        }
-        .pg-meta-grid {
-          grid-template-columns: 1fr;
-        }
-        .pg-sync-status {
-          justify-content: flex-start;
-        }
-        .pg-account-mono {
-          border-left: none;
-          padding-left: 0;
-        }
-        .pg-signal-row {
-          grid-template-columns: 92px 1fr 48px;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .pg-sync-dot {
-          animation: none !important;
-        }
-        * {
-          transition: none !important;
-        }
-        .stButton > button:active,
-        .stFormSubmitButton > button:active {
-          transform: none !important;
-        }
-      }
-    </style>
-    """,
+<style>
+/* ===== 1. Fonts + tokens ===== */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root {
+  --font-sans: 'Archivo', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  --bg: #121211;
+  --surface: #1C1B19;
+  --surface-2: #24221F;
+  --border: #2A2925;
+  --border-strong: #3A3833;
+  --text: #F2EFE9;
+  --muted: #A8A39A;
+  --accent: #FF6B2C;
+  --accent-hover: #FF7F47;
+  --accent-ink: #1A0D05;
+
+  --danger: #FF4D4D;  --danger-text: #FF8A8A;  --danger-tint: #241D1B;
+  --warn: #F2B544;    --warn-text: #F2C46D;    --warn-tint: #24211A;
+  --safe: #4FC48A;    --safe-text: #7DD8A8;    --safe-tint: #1A211C;
+
+  --r-ctrl: 4px;
+  --r-card: 6px;
+}
+
+/* Lane color sets (shared by landing cards, live cards and the detail card) */
+.is-danger, .st-key-pg_lane_quarantined, .st-key-pg_detail_quarantined {
+  --lane: var(--danger); --lane-text: var(--danger-text); --lane-tint: var(--danger-tint);
+}
+.is-warn, .st-key-pg_lane_review, .st-key-pg_detail_review {
+  --lane: var(--warn); --lane-text: var(--warn-text); --lane-tint: var(--warn-tint);
+}
+.is-safe, .st-key-pg_lane_delivered, .st-key-pg_detail_delivered {
+  --lane: var(--safe); --lane-text: var(--safe-text); --lane-tint: var(--safe-tint);
+}
+
+/* ===== 2. Streamlit overrides ===== */
+html, body, [class*="css"], .stApp, button, input, textarea, select,
+[data-testid="stMarkdownContainer"], [data-testid="stDataFrame"] {
+  font-family: var(--font-sans) !important;
+}
+[data-testid="stIconMaterial"] {
+  font-family: 'Material Symbols Rounded' !important;
+}
+html, body, .stApp {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+#MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"],
+[data-testid="stHeader"], [data-testid="stStatusWidget"] {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+.block-container {
+  max-width: 1240px !important;
+  padding: 0 32px 40px !important;
+}
+
+a:focus-visible, button:focus-visible, [role="tab"]:focus-visible, [data-testid="stTab"]:focus-visible,
+input:focus-visible, label:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Buttons */
+.stButton > button, .stFormSubmitButton > button, .stDownloadButton > button {
+  border-radius: var(--r-ctrl) !important;
+  box-shadow: none !important;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+}
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primaryFormSubmit"] {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border: none !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  font-size: 15px !important;
+}
+[data-testid="stBaseButton-primary"] *,
+[data-testid="stBaseButton-primaryFormSubmit"] * {
+  color: var(--accent-ink) !important;
+  font-weight: 600 !important;
+  font-size: 15px !important;
+}
+[data-testid="stBaseButton-primary"]:hover,
+[data-testid="stBaseButton-primaryFormSubmit"]:hover {
+  background: var(--accent-hover) !important;
+}
+[data-testid="stBaseButton-primary"]:disabled {
+  background: var(--surface-2) !important;
+  color: var(--muted) !important;
+  opacity: 0.6;
+}
+[data-testid="stBaseButton-primary"]:disabled * { color: var(--muted) !important; }
+
+[data-testid="stBaseButton-secondary"],
+[data-testid="stBaseButton-secondaryFormSubmit"] {
+  background: transparent !important;
+  border: 1px solid var(--border-strong) !important;
+  color: var(--text) !important;
+  height: 48px !important;
+  min-height: 48px !important;
+}
+[data-testid="stBaseButton-secondary"] p,
+[data-testid="stBaseButton-secondaryFormSubmit"] p {
+  font-family: var(--font-mono) !important;
+  font-size: 13px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+[data-testid="stBaseButton-secondary"]:hover {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+[data-testid="stBaseButton-tertiary"] {
+  background: transparent !important;
+  border: none !important;
+  color: var(--muted) !important;
+  padding: 4px 0 !important;
+  min-height: 32px !important;
+}
+[data-testid="stBaseButton-tertiary"] p {
+  font-family: var(--font-mono) !important;
+  font-size: 12px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+[data-testid="stBaseButton-tertiary"]:hover { color: var(--accent) !important; }
+
+/* Inputs */
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label {
+  font-family: var(--font-mono) !important;
+  font-size: 12px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted) !important;
+}
+/* Streamlit >= 1.6x uses react-aria: text input root + selectbox [role=group];
+   baseweb selectors kept as fallback for older runtimes. */
+[data-testid="stTextInputRootElement"], [data-testid="stTextAreaRootElement"],
+[data-testid="stSelectbox"] [role="group"],
+[data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div {
+  background: var(--surface-2) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: var(--r-ctrl) !important;
+  min-height: 48px !important;
+  box-shadow: none !important;
+}
+[data-testid="stTextInputRootElement"] > div, [data-baseweb="input"] > div,
+[data-baseweb="base-input"] {
+  background: transparent !important;
+  border: none !important;
+}
+[data-testid="stTextInputRootElement"]:focus-within, [data-testid="stTextAreaRootElement"]:focus-within,
+[data-testid="stSelectbox"] [role="group"]:focus-within,
+[data-baseweb="input"]:focus-within, [data-baseweb="select"] > div:focus-within {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(255, 107, 44, 0.2) !important;
+}
+input, textarea {
+  background: transparent !important;
+  color: var(--text) !important;
+  font-size: 15px !important;
+}
+input:focus-visible { outline: none !important; }
+input::placeholder, textarea::placeholder { color: var(--muted) !important; opacity: 0.8; }
+[role="listbox"], [data-baseweb="menu"] {
+  background: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: var(--r-ctrl) !important;
+}
+[role="listbox"] [role="option"] { color: var(--text) !important; font-size: 14px !important; }
+[role="listbox"] [role="option"]:hover, [role="listbox"] [role="option"][data-focused="true"],
+[role="listbox"] [role="option"][aria-selected="true"], [data-baseweb="menu"] li:hover {
+  background: var(--surface-2) !important;
+}
+
+/* Tabs */
+[data-testid="stTabs"] [role="tablist"], [data-baseweb="tab-list"] {
+  background: transparent !important;
+  gap: 28px !important;
+  border-bottom: 1px solid var(--border) !important;
+  margin-bottom: 28px !important;
+}
+[data-testid="stTab"], [data-baseweb="tab"] {
+  background: transparent !important;
+  padding: 14px 0 !important;
+  border-bottom: 2px solid transparent !important;
+  margin-bottom: -1px;
+  color: var(--muted) !important;
+}
+[data-testid="stTab"] p, [data-baseweb="tab"] p {
+  font-family: var(--font-mono) !important;
+  font-size: 13px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: inherit !important;
+}
+[data-testid="stTab"]:hover { color: var(--text) !important; }
+[data-testid="stTab"][aria-selected="true"], [data-baseweb="tab"][aria-selected="true"] {
+  color: var(--text) !important;
+  border-bottom-color: var(--accent) !important;
+}
+[data-testid="stTab"] > div:not([data-testid="stMarkdownContainer"]),
+[data-baseweb="tab-highlight"], [data-baseweb="tab-border"] { display: none !important; }
+
+/* Horizontal radio -> segmented control */
+[data-testid="stRadio"] [role="radiogroup"] {
+  gap: 6px !important;
+  flex-wrap: wrap;
+}
+[data-testid="stRadioOption"], [data-testid="stRadio"] [data-baseweb="radio"] {
+  display: flex !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  height: 48px;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-ctrl);
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+[data-testid="stRadioOption"] > div > div:not([data-testid="stMarkdownContainer"]),
+[data-testid="stRadio"] [data-baseweb="radio"] > div:first-child { display: none !important; }
+[data-testid="stRadioOption"] p, [data-testid="stRadio"] [data-baseweb="radio"] p {
+  font-family: var(--font-mono) !important;
+  font-size: 12px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+[data-testid="stRadioOption"]:hover, [data-testid="stRadio"] [data-baseweb="radio"]:hover { border-color: var(--muted); }
+[data-testid="stRadioOption"][data-selected="true"],
+[data-testid="stRadio"] [data-baseweb="radio"]:has(input:checked) { border-color: var(--accent); }
+[data-testid="stRadioOption"][data-selected="true"] p,
+[data-testid="stRadio"] [data-baseweb="radio"]:has(input:checked) p { color: var(--accent) !important; }
+[data-testid="stRadioOption"]:has(input:focus-visible),
+[data-testid="stRadio"] [data-baseweb="radio"]:has(input:focus-visible) {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+/* Dataframe */
+[data-testid="stDataFrame"] {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--r-card) !important;
+  overflow: hidden;
+}
+
+/* Alerts + toasts */
+[data-testid="stAlertContainer"] {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-left: 3px solid var(--accent) !important;
+  border-radius: var(--r-ctrl) !important;
+  color: var(--text) !important;
+}
+[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) [data-testid="stAlertContainer"] { border-left-color: var(--danger) !important; }
+[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) [data-testid="stAlertContainer"] { border-left-color: var(--warn) !important; }
+[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) [data-testid="stAlertContainer"] { border-left-color: var(--safe) !important; }
+[data-testid="stAlertContainer"] p { color: var(--text) !important; }
+[data-testid="stToast"] {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-left: 3px solid var(--safe) !important;
+  border-radius: var(--r-ctrl) !important;
+  color: var(--text) !important;
+}
+
+/* File uploader */
+[data-testid="stFileUploaderDropzone"] {
+  background: transparent !important;
+  border: 1px dashed var(--border-strong) !important;
+  border-radius: var(--r-card) !important;
+  padding: 28px 20px !important;
+}
+[data-testid="stFileUploaderDropzoneInstructions"] { display: none !important; }
+[data-testid="stFileUploaderDropzone"]::before {
+  content: "DROP CSV OR CLICK TO UPLOAD";
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-right: auto;
+}
+[data-testid="stFileUploaderDropzone"]:hover { border-color: var(--accent) !important; }
+
+/* Scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+/* ===== 3. Components ===== */
+.sg-mono { font-family: var(--font-mono) !important; }
+.sg-icon { display: inline-flex; vertical-align: middle; }
+
+.sg-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.sg-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sg-h1 {
+  font-weight: 800;
+  font-size: 56px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--text);
+  margin: 18px 0 16px;
+}
+.sg-h2 {
+  font-weight: 800;
+  font-size: 44px;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  margin: 0;
+}
+.sg-h3 {
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin: 0 0 14px;
+}
+.sg-lead { font-size: 18px; line-height: 1.6; color: var(--muted); margin: 0; max-width: 500px; }
+.sg-step { font-family: var(--font-mono); font-size: 13px; color: var(--accent); letter-spacing: 0.04em; }
+
+.sg-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px 24px;
+  border-radius: var(--r-ctrl);
+  text-decoration: none !important;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.sg-btn-primary {
+  background: var(--accent); color: var(--accent-ink) !important;
+  font-weight: 600; font-size: 15px;
+}
+.sg-btn-primary:hover { background: var(--accent-hover); }
+.sg-btn-outline {
+  border: 1px solid var(--border-strong); color: var(--text) !important;
+  font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.05em;
+}
+.sg-btn-outline:hover { border-color: var(--accent); color: var(--accent) !important; }
+
+.sg-chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  border: 1px solid #55524A;
+  border-radius: 3px;
+  padding: 2px 8px;
+}
+.sg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Nav */
+.sg-nav {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em;
+}
+.sg-logo {
+  display: inline-flex; align-items: center; gap: 12px;
+  font-family: var(--font-sans); font-weight: 800; font-size: 18px; letter-spacing: -0.01em;
+  color: var(--text) !important; text-decoration: none !important;
+}
+.sg-logo-mark { width: 14px; height: 14px; background: var(--accent); transform: rotate(45deg); flex-shrink: 0; }
+.sg-nav-links { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.sg-nav-links a { color: var(--muted) !important; text-decoration: none !important; }
+.sg-nav-links a:hover { color: var(--text) !important; }
+.sg-nav-links a.is-accent { color: var(--accent) !important; }
+
+/* Metric strip */
+.sg-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.sg-metric { background: var(--bg); padding: 28px; }
+.sg-metric-num {
+  font-weight: 800; font-size: 44px; line-height: 1; letter-spacing: -0.04em; color: var(--text);
+  margin-bottom: 10px;
+}
+.sg-metric-num.is-accent { color: var(--accent); }
+
+/* Lane cards */
+.sg-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.sg-lane, [class*="st-key-pg_lane_"] {
+  background: var(--surface);
+  border-radius: var(--r-card);
+  border-top: 3px solid var(--lane);
+  padding: 24px;
+}
+[class*="st-key-pg_lane_"] { gap: 6px !important; height: 100%; }
+.sg-lane-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.sg-lane-name { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.05em; color: var(--lane-text); }
+.sg-lane-count { font-weight: 800; font-size: 36px; line-height: 1; letter-spacing: -0.04em; color: var(--text); }
+.sg-lane-row { background: var(--lane-tint); padding: 14px; border-radius: var(--r-ctrl); margin-top: 8px; }
+.sg-lane-subj {
+  font-size: 14px; font-weight: 500; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px;
+}
+.sg-lane-meta {
+  font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sg-lane-empty {
+  font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+  padding: 14px; border: 1px dashed var(--border-strong); border-radius: var(--r-ctrl); margin-top: 8px;
+}
+
+/* Status pill + risk */
+.sg-pill {
+  display: inline-block; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em;
+  padding: 4px 10px; border-radius: var(--r-ctrl);
+  background: var(--lane-tint); color: var(--lane-text); border: 1px solid var(--lane);
+}
+.sg-risk { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.sg-risk-num { font-family: var(--font-mono); font-size: 13px; color: var(--text); }
+.sg-risk-track { width: 96px; height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
+.sg-risk-fill { height: 100%; background: var(--lane); }
+
+/* ===== 4. Landing ===== */
+.sg-hero {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 40px;
+  padding: 80px 0 72px;
+}
+.sg-hero-text { flex: 1 1 480px; }
+.sg-hero-h1 {
+  font-weight: 800; font-size: 84px; line-height: 0.95; letter-spacing: -0.045em;
+  color: var(--text); margin: 22px 0 24px;
+}
+.sg-cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+
+.sg-stage {
+  flex: 1 1 480px; height: 560px; position: relative; perspective: 2000px;
+  display: flex; align-items: center; justify-content: center;
+}
+.sg-legend {
+  position: absolute; top: 0; right: 0; text-align: right;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.8; color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.sg-float { transform-style: preserve-3d; }
+.sg-stack {
+  width: 340px; height: 340px; position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) rotateZ(-42deg);
+}
+.sg-layer {
+  position: absolute; inset: 0; border-radius: 18px; padding: 24px;
+  transition: transform 400ms ease;
+}
+.sg-layer .sg-label { display: block; margin-bottom: 18px; }
+.sg-l1 {
+  transform: translateZ(0);
+  background: #1C1B19; border: 1px solid #34322D;
+  box-shadow: 30px 30px 60px rgba(0, 0, 0, 0.5);
+}
+.sg-l2 {
+  transform: translateZ(90px);
+  background: rgba(36, 34, 31, 0.92); border: 1px solid #45423B;
+}
+.sg-l3 {
+  transform: translateZ(180px);
+  background: #2A1A10; border: 1px solid var(--accent);
+  box-shadow: 0 0 80px rgba(255, 107, 44, 0.3);
+}
+.sg-l3 .sg-label { color: var(--accent); }
+.sg-skel { height: 10px; background: #2F2D29; border-radius: 2px; margin-bottom: 12px; }
+.sg-l2 .sg-chip { border-color: #55524A; }
+.sg-l3-title { font-weight: 600; font-size: 20px; line-height: 1.25; color: var(--text); margin-bottom: 14px; }
+.sg-l3-line { font-family: var(--font-mono); font-size: 13px; color: #C9A58E; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sg-float { animation: sgFloat 6s ease-in-out infinite; }
+  .sg-stage:hover .sg-l2 { transform: translateZ(110px); }
+  .sg-stage:hover .sg-l3 { transform: translateZ(230px); }
+  @keyframes sgFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+}
+
+.sg-how {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 40px;
+  padding: 96px 0;
+}
+.sg-how-title { font-weight: 800; font-size: 32px; letter-spacing: -0.035em; color: var(--text); margin: 14px 0 10px; }
+.sg-how p { font-size: 16px; line-height: 1.6; color: var(--muted); margin: 0; }
+
+.sg-dash { padding-bottom: 88px; }
+.sg-dash-head {
+  display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  margin-bottom: 28px;
+}
+
+.sg-footer {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  padding: 24px 0;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--muted);
+}
+
+/* ===== 5. App screens ===== */
+/* Login */
+.sg-login-left { padding: 56px 0 24px; }
+.sg-steps { margin-top: 32px; display: flex; flex-direction: column; gap: 14px; }
+.sg-steps div { font-family: var(--font-mono); font-size: 13px; color: var(--muted); line-height: 1.5; }
+.sg-steps span { color: var(--accent); margin-right: 10px; }
+.sg-steps a { color: var(--accent) !important; }
+.st-key-pg_login_card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: 32px;
+  margin-top: 56px;
+}
+.st-key-pg_login_card [data-testid="stForm"] { border: none !important; padding: 0 !important; }
+.sg-login-note { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-top: 14px; }
+.sg-error {
+  background: var(--surface-2); border-left: 3px solid var(--danger); border-radius: var(--r-ctrl);
+  padding: 12px 14px; font-size: 14px; color: var(--danger-text); margin-top: 12px;
+}
+
+/* Top bar */
+.st-key-pg_topbar {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+  margin-bottom: 8px;
+}
+.sg-topbar-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.sg-account { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.sg-sync {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--muted);
+  white-space: nowrap;
+}
+.sg-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--safe); }
+@media (prefers-reduced-motion: no-preference) {
+  .sg-dot { animation: sgPulse 2.4s ease-in-out infinite; }
+  @keyframes sgPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(79, 196, 138, 0.5); }
+    50% { box-shadow: 0 0 0 5px rgba(79, 196, 138, 0); }
+  }
+}
+.st-key-pg_sync_btn button { height: 40px !important; min-height: 40px !important; }
+
+.sg-synced-line { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--muted); padding: 8px 0; }
+.st-key-pg_attention_btn [data-testid="stBaseButton-tertiary"] { color: var(--warn-text) !important; }
+
+/* Search icon */
+.st-key-pg_inbox_search [data-testid="stTextInputRootElement"] { padding-left: 34px !important; position: relative; }
+.st-key-pg_inbox_search [data-testid="stTextInputRootElement"]::before {
+  content: ""; position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  width: 15px; height: 15px; background-color: var(--muted); pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+/* Inspect */
+.sg-section { margin: 48px 0 16px; }
+.sg-section .sg-h2 { font-size: 32px; margin-bottom: 8px; }
+[class*="st-key-pg_detail_"] {
+  background: var(--surface);
+  border-radius: var(--r-card);
+  border-top: 3px solid var(--lane);
+  padding: 28px;
+  margin-top: 12px;
+}
+.sg-detail-top {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+}
+.sg-detail-subj { font-weight: 600; font-size: 22px; line-height: 1.3; color: var(--text); flex: 1 1 320px; }
+.sg-detail-status { display: flex; align-items: center; gap: 16px; }
+.sg-meta { display: grid; grid-template-columns: 110px 1fr; gap: 12px 20px; margin-bottom: 20px; }
+.sg-meta-val { font-size: 15px; color: var(--text); word-break: break-word; }
+.sg-meta-val.sg-mono { font-size: 13px; }
+.sg-body {
+  background: var(--surface-2); border-radius: var(--r-ctrl);
+  padding: 16px 18px; font-size: 15px; line-height: 1.6; color: var(--text);
+  max-height: 280px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+  margin-bottom: 8px;
+}
+.sg-body-empty {
+  border: 1px dashed var(--border-strong); border-radius: var(--r-ctrl);
+  padding: 24px; text-align: center; margin-bottom: 8px;
+}
+[class*="st-key-d_"] [data-testid="stBaseButton-tertiary"] { color: var(--danger-text) !important; height: 48px; }
+[class*="st-key-d_"] [data-testid="stBaseButton-tertiary"]:hover { color: var(--danger) !important; }
+[class*="st-key-q_"] [data-testid="stBaseButton-secondary"] { color: var(--danger-text) !important; border-color: var(--border-strong) !important; }
+[class*="st-key-q_"] [data-testid="stBaseButton-secondary"]:hover { border-color: var(--danger) !important; color: var(--danger) !important; }
+
+/* Model tab */
+.sg-model-head { padding: 32px 0 28px; }
+[class*="st-key-pg_card_"] {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: 28px;
+}
+.st-key-pg_reset_csv [data-testid="stBaseButton-tertiary"] { height: 40px; }
+.sg-banner {
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--muted);
+  border-left: 3px solid var(--accent); padding: 10px 14px; background: var(--surface);
+  border-radius: var(--r-ctrl);
+}
+.sg-banner b { color: var(--text); font-weight: 500; }
+
+.sg-cm {
+  display: grid;
+  grid-template-columns: 22px 96px 1fr 1fr;
+  grid-template-rows: auto auto 1fr 1fr;
+  gap: 8px;
+}
+.sg-cm-top { grid-column: 3 / 5; grid-row: 1; text-align: center; }
+.sg-cm-side {
+  grid-column: 1; grid-row: 3 / 5;
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  display: flex; align-items: center; justify-content: center;
+}
+.sg-cm-col { grid-row: 2; text-align: center; }
+.sg-cm-row { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; }
+.sg-cm-cell {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--safe);
+  border-radius: var(--r-card);
+  padding: 20px 14px;
+}
+.sg-cm-cell.is-fp { border-top-color: var(--warn); }
+.sg-cm-cell.is-fn { border-top-color: var(--danger); }
+.sg-cm-cell.is-fp.is-zero { border-top-color: rgba(242, 181, 68, 0.3); }
+.sg-cm-cell.is-fn.is-zero { border-top-color: rgba(255, 77, 77, 0.3); }
+.sg-cm-num { font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -0.04em; color: var(--text); margin-bottom: 10px; }
+.sg-cm-cell.is-zero .sg-cm-num { color: var(--muted); }
+.sg-cm-cap { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--muted); line-height: 1.5; }
+
+.sg-sig { display: flex; flex-direction: column; gap: 12px; }
+.sg-sig-row { display: grid; grid-template-columns: 120px 1fr 56px; align-items: center; gap: 12px; }
+.sg-sig-word { font-family: var(--font-mono); font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-sig-track { height: 4px; background: var(--surface-2); border-radius: 2px; }
+.sg-sig-bar { height: 100%; background: var(--accent); border-radius: 2px; }
+.sg-sig-val { font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-align: right; }
+
+/* ===== 6. Responsive ===== */
+@media (max-width: 900px) {
+  .sg-hero { padding: 48px 0 40px; }
+  .sg-hero-h1, .sg-h1 { font-size: 52px; }
+  .sg-h2 { font-size: 32px; }
+  .sg-stage { height: 420px; }
+  .sg-stack { transform: scale(0.75) rotateX(58deg) rotateZ(-42deg); }
+  .sg-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sg-how { padding: 56px 0; }
+  .sg-nav-links { gap: 16px; }
+  .sg-sync { justify-content: flex-start; }
+}
+@media (max-width: 600px) {
+  .block-container { padding: 0 16px 32px !important; }
+  .sg-hero-h1, .sg-h1 { font-size: 44px; }
+  .sg-metric { padding: 20px; }
+  .sg-metric-num { font-size: 34px; }
+  .sg-cta-row .sg-btn { width: 100%; }
+  .stButton > button, .stFormSubmitButton > button, .stDownloadButton > button { width: 100% !important; }
+  .sg-legend { position: static; text-align: left; align-self: flex-start; margin-bottom: 48px; }
+  .sg-stage { flex-direction: column; justify-content: flex-start; height: auto; min-height: 440px; }
+  .sg-stack { transform: scale(0.6) rotateX(58deg) rotateZ(-42deg); }
+  .sg-meta { grid-template-columns: 1fr; gap: 4px; }
+  .sg-cm { grid-template-columns: 18px 72px 1fr 1fr; }
+  .sg-cm-num { font-size: 30px; }
+  .sg-sig-row { grid-template-columns: 90px 1fr 48px; }
+  [class*="st-key-pg_detail_"], [class*="st-key-pg_card_"], .st-key-pg_login_card { padding: 20px; }
+  [data-testid="stDataFrame"] { overflow-x: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+""",
     unsafe_allow_html=True,
 )
 
 
 # ------------------------------------------------------------------------------
-# UI Helper Functions (Icons, Badges, Stat Strip)
+# Presentation helpers
 # ------------------------------------------------------------------------------
+LANES = {
+    "quarantined": {"name": "QUARANTINED", "cls": "is-danger"},
+    "review": {"name": "REVIEW", "cls": "is-warn"},
+    "delivered": {"name": "SAFE", "cls": "is-safe"},
+}
+
+
+def _h(markup):
+    """Flatten HTML onto one line so Streamlit's markdown never treats indentation as code."""
+    return " ".join(line.strip() for line in markup.strip().splitlines() if line.strip())
+
+
+def _md(markup):
+    st.markdown(_h(markup), unsafe_allow_html=True)
+
+
+def _esc(value):
+    return html_lib.escape(str(value if value is not None else ""))
+
+
+def _pct(value):
+    """97.5 -> '97.5%', 100.0 -> '100%'."""
+    v = float(value)
+    return f"{int(v)}%" if v.is_integer() else f"{v:.1f}%"
+
+
 def icon(name, size=16):
-    """Return a clean Lucide-style inline SVG icon."""
+    """Lucide-style inline SVG icon (stroke 1.8)."""
     paths = {
         "shield": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-        "shield-check": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
-        "alert": '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
-        "triangle": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
-        "check": '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
         "lock": '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-        "upload": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+        "alert": '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
     }
-    svg_inner = paths.get(name, paths["shield"])
     return (
-        f'<span class="pg-icon" aria-hidden="true">'
-        f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
-        f'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'
-        f'{svg_inner}</svg></span>'
+        f'<span class="sg-icon" aria-hidden="true"><svg width="{size}" height="{size}" viewBox="0 0 24 24" '
+        f'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        f'{paths.get(name, paths["shield"])}</svg></span>'
     )
 
 
-def status_badge(status):
-    """Return an accessible HTML status badge with text label and icon."""
-    if status == "quarantined":
-        return f'<span class="pg-badge pg-badge-danger">{icon("alert", 13)}Quarantined</span>'
-    if status == "review":
-        return f'<span class="pg-badge pg-badge-warning">{icon("triangle", 13)}Review</span>'
-    return f'<span class="pg-badge pg-badge-safe">{icon("check", 13)}Safe</span>'
+def logo_html(href="./"):
+    return (
+        f'<a class="sg-logo" href="{href}" target="_self" aria-label="PhishGuard home">'
+        f'<span class="sg-logo-mark" aria-hidden="true"></span>PHISHGUARD</a>'
+    )
 
 
-def render_stat_strip(segments):
-    """Render a 4-segment horizontal card divided by thin vertical dividers."""
-    cells_html = []
-    for seg in segments:
-        val_cls = f"pg-stat-value {seg.get('value_class', '')}".strip()
-        cell_cls = f"pg-stat-cell {seg.get('cell_class', '')}".strip()
-        cap_cls = "pg-stat-caption is-mono" if seg.get("mono_caption") else "pg-stat-caption"
-        cells_html.append(
-            f'<div class="{cell_cls}">'
-            f'<div class="pg-stat-label">{html_lib.escape(str(seg["label"]))}</div>'
-            f'<div class="{val_cls}">{html_lib.escape(str(seg["value"]))}</div>'
-            f'<div class="{cap_cls}">{html_lib.escape(str(seg["caption"]))}</div>'
-            f'</div>'
-        )
-    st.markdown(f'<div class="pg-stat-strip">{"".join(cells_html)}</div>', unsafe_allow_html=True)
+def nav_html(on_landing=True):
+    prefix = "" if on_landing else "./"
+    return _h(f"""
+    <nav class="sg-nav" aria-label="Primary">
+      {logo_html()}
+      <div class="sg-nav-links">
+        <a href="{prefix}#how" target="_self">HOW IT WORKS</a>
+        <a href="{prefix}#dash" target="_self">DASHBOARD</a>
+        <a href="{prefix}#model" target="_self">MODEL</a>
+        <a class="is-accent" href="?view=login" target="_self">SIGN IN →</a>
+      </div>
+    </nav>
+    """)
+
+
+def metrics_strip_html(cells, anchor_id=None):
+    """cells: list of (value, caption, accent_bool)."""
+    id_attr = f' id="{anchor_id}"' if anchor_id else ""
+    inner = "".join(
+        f'<div class="sg-metric"><div class="sg-metric-num{" is-accent" if accent else ""}">{_esc(val)}</div>'
+        f'<div class="sg-label">{_esc(cap)}</div></div>'
+        for val, cap, accent in cells
+    )
+    return f'<div class="sg-metrics"{id_attr}>{inner}</div>'
+
+
+def lane_rows_html(items):
+    """items: list of (subject, meta) tuples."""
+    if not items:
+        return '<div class="sg-lane-empty">NO MESSAGES IN THIS LANE</div>'
+    return "".join(
+        f'<div class="sg-lane-row"><div class="sg-lane-subj">{_esc(subj)}</div>'
+        f'<div class="sg-lane-meta">{_esc(meta)}</div></div>'
+        for subj, meta in items
+    )
+
+
+def lane_head_html(status, count):
+    return (
+        f'<div class="sg-lane-head"><span class="sg-lane-name">{LANES[status]["name"]}</span>'
+        f'<span class="sg-lane-count">{_esc(count)}</span></div>'
+    )
+
+
+def status_pill(status):
+    lane = LANES.get(status, LANES["delivered"])
+    return f'<span class="sg-pill {lane["cls"]}">{lane["name"]}</span>'
 
 
 def _format_sync_hhmm(raw_ts):
@@ -1355,33 +915,121 @@ def perform_top_50_sync(email_addr, app_pass):
 
 
 # ------------------------------------------------------------------------------
+# Landing page
+# ------------------------------------------------------------------------------
+def render_landing_page():
+    m = get_model_metrics() or {}
+    tp, tn, fp, fn = m.get("tp", 0), m.get("tn", 0), m.get("fp", 0), m.get("fn", 0)
+    test_n = m.get("test_samples", tp + tn + fp + fn)
+
+    metrics = metrics_strip_html(
+        [
+            (_pct(m.get("accuracy", 0)), f"ACCURACY · {tp + tn}/{test_n}", False),
+            (_pct(m.get("recall", 0)), f"RECALL · {fn} MISSED", True),
+            (_pct(m.get("precision", 0)), f"PRECISION · {tp}/{tp + fp}", False),
+            (str(m.get("total_samples", 0)), "LABELED TRAINING EMAILS", False),
+        ],
+        anchor_id="model",
+    )
+
+    demo = {
+        "quarantined": (12, [
+            ("Verify your account immediately", "security@paypa1-auth.xyz · 0.91"),
+            ("Your mailbox storage is full", "it-desk@mail-quota.top · 0.78"),
+        ]),
+        "review": (6, [
+            ("Invoice #4471 attached for approval", "billing@vendor-portal.co · 0.47"),
+            ("Unusual sign-in to your profile", "alerts@acct-notice.net · 0.39"),
+        ]),
+        "delivered": (32, [
+            ("Weekly engineering sync notes", "team@company.com · 0.04"),
+            ("Your order has shipped", "orders@shop.example · 0.08"),
+        ]),
+    }
+    lanes = "".join(
+        f'<div class="sg-lane {LANES[s]["cls"]}">{lane_head_html(s, cnt)}{lane_rows_html(items)}</div>'
+        for s, (cnt, items) in demo.items()
+    )
+
+    _md(f"""
+    {nav_html(on_landing=True)}
+    <section class="sg-hero">
+      <div class="sg-hero-text">
+        <div class="sg-eyebrow">[ EMAIL THREAT SCREENING ]</div>
+        <div class="sg-hero-h1" role="heading" aria-level="1">Read every email. Trust only the safe ones.</div>
+        <p class="sg-lead">PhishGuard runs your 50 most recent Gmail messages through a trained classifier and sorts them into three clear lanes: quarantined, review, and safe.</p>
+        <div class="sg-cta-row">
+          <a class="sg-btn sg-btn-primary" href="?view=login" target="_self">Connect Gmail</a>
+          <a class="sg-btn sg-btn-outline" href="#dash" target="_self">VIEW DEMO INBOX</a>
+        </div>
+      </div>
+      <div class="sg-stage" role="img" aria-label="Three stacked layers: incoming email, TF-IDF features, verdict">
+        <div class="sg-legend">SCORE ≥ 0.55 · QUARANTINE<br>0.35 – 0.55 · REVIEW<br>&lt; 0.35 · DELIVER</div>
+        <div class="sg-float">
+          <div class="sg-stack">
+            <div class="sg-layer sg-l1">
+              <span class="sg-label">03 / VERDICT</span>
+              <div class="sg-skel" style="width:70%"></div>
+              <div class="sg-skel" style="width:50%"></div>
+            </div>
+            <div class="sg-layer sg-l2">
+              <span class="sg-label">02 / TF-IDF FEATURES</span>
+              <div class="sg-chips"><span class="sg-chip">verify</span><span class="sg-chip">urgent</span><span class="sg-chip">http</span><span class="sg-chip">suspicious</span></div>
+            </div>
+            <div class="sg-layer sg-l3">
+              <span class="sg-label">01 / INCOMING</span>
+              <div class="sg-l3-title">Verify your account immediately</div>
+              <div class="sg-l3-line">risk 0.91 → QUARANTINE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    {metrics}
+    <section class="sg-how" id="how">
+      <div><div class="sg-step">→ 01</div><div class="sg-how-title">Connect</div><p>Add a Google App Password once. PhishGuard pulls your 50 newest emails over IMAP.</p></div>
+      <div><div class="sg-step">→ 02</div><div class="sg-how-title">Classify</div><p>Each email is vectorized and scored by an L2 logistic regression model.</p></div>
+      <div><div class="sg-step">→ 03</div><div class="sg-how-title">Decide</div><p>Threats are held back. Anything borderline waits for you to quarantine, approve or delete.</p></div>
+    </section>
+    <section class="sg-dash" id="dash">
+      <div class="sg-dash-head">
+        <div class="sg-h2" role="heading" aria-level="2">Three lanes. Zero guesswork.</div>
+        <span class="sg-label">AUTO-SYNC EVERY 30S</span>
+      </div>
+      <div class="sg-lanes">{lanes}</div>
+    </section>
+    <footer class="sg-footer"><span>PHISHGUARD © 2026</span><span>APP PASSWORD USED FOR READ-ONLY IMAP</span></footer>
+    """)
+
+
+# ------------------------------------------------------------------------------
 # Screen 1: Login
 # ------------------------------------------------------------------------------
 def render_login_screen():
-    with st.container(key="pg_login_wrap"):
-        st.markdown(
-            f"""
-            <div class="pg-login-brand">
-              <div class="pg-shield-mark">{icon("shield-check", 18)}</div>
-              <div class="pg-login-wordmark" role="heading" aria-level="1">PhishGuard</div>
-              <p class="pg-login-prop">Screen your latest Gmail for phishing with a supervised ML model.</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    st.markdown(nav_html(on_landing=False), unsafe_allow_html=True)
 
+    left, right = st.columns([1.1, 1], gap="large")
+    with left:
+        _md("""
+        <div class="sg-login-left">
+          <div class="sg-eyebrow">[ STEP 01 / CONNECT ]</div>
+          <div class="sg-h1" role="heading" aria-level="1">Connect your Gmail.</div>
+          <p class="sg-lead">PhishGuard signs in once with a Google App Password, reads your 50 newest messages and sorts them into quarantined, review and safe.</p>
+          <div class="sg-steps">
+            <div><span>→ 01</span>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a></div>
+            <div><span>→ 02</span>Name it PhishGuard and click Create</div>
+            <div><span>→ 03</span>Paste the 16-character code here (needs 2-Step Verification)</div>
+          </div>
+        </div>
+        """)
+
+    with right:
         inline_error = None
-        with st.container(border=True):
+        with st.container(key="pg_login_card"):
             with st.form("gmail_login_form", clear_on_submit=False, border=False):
                 gmail_addr = st.text_input("Gmail address", placeholder="name@gmail.com")
-                app_pass = st.text_input("Google app password", type="password", placeholder="16-character password")
-                st.markdown(
-                    '<p class="pg-helper-text">Create a 16-character password in '
-                    '<a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">Google App Passwords</a> '
-                    '(requires 2-Step Verification).</p>',
-                    unsafe_allow_html=True,
-                )
-                submitted = st.form_submit_button("Connect Gmail & sync inbox", type="primary", width="stretch")
+                app_pass = st.text_input("App password", type="password", placeholder="16-character code")
+                submitted = st.form_submit_button("Connect & screen inbox →", type="primary", width="stretch")
 
                 if submitted:
                     if not gmail_addr.strip() or not app_pass.strip():
@@ -1395,6 +1043,7 @@ def render_login_screen():
                                 st.session_state["gmail_password"] = clean_pass
                                 count, threats = perform_top_50_sync(gmail_addr.strip(), clean_pass)
                                 st.session_state["_pending_toast"] = f"Connected and synced {count} messages ({threats} quarantined)."
+                                st.query_params.clear()
                                 st.rerun()
                             except Exception as exc:
                                 err_msg = str(exc)
@@ -1405,14 +1054,13 @@ def render_login_screen():
 
                 if inline_error:
                     st.markdown(
-                        f'<div class="pg-inline-error" role="alert">{icon("alert", 16)}<span>{html_lib.escape(inline_error)}</span></div>',
+                        f'<div class="sg-error" role="alert">{_esc(inline_error)}</div>',
                         unsafe_allow_html=True,
                     )
-
-        st.markdown(
-            f'<div class="pg-trust-note">{icon("lock", 13)}<span>Your password is only used to read your inbox over IMAP.</span></div>',
-            unsafe_allow_html=True,
-        )
+            st.markdown(
+                '<div class="sg-login-note">Read-only IMAP. PhishGuard never sends email.</div>',
+                unsafe_allow_html=True,
+            )
 
 
 # ------------------------------------------------------------------------------
@@ -1463,8 +1111,16 @@ def auto_sync_watcher():
 
 
 # ------------------------------------------------------------------------------
-# Screen 2: Top 50 Mails (Inbox)
+# Screen 2: Inbox
 # ------------------------------------------------------------------------------
+_SEG_FROM_STATUS = {"quarantined": "Quarantined", "review": "Review", "delivered": "Safe"}
+
+
+def _set_status_filter(seg_value):
+    st.session_state["pg_status_seg"] = seg_value
+    st.session_state["_attention_only"] = False
+
+
 def render_top_50_tab(gmail_addr, app_pass):
     pending_toast = st.session_state.pop("_pending_toast", None)
     if pending_toast:
@@ -1486,99 +1142,64 @@ def render_top_50_tab(gmail_addr, app_pass):
     stats = data["stats"]
     sync_hhmm = _format_sync_hhmm(st.session_state.get("last_sync_time", "Active"))
 
-    # Compact Header Bar (56-64px single row)
-    h_left, h_status, h_sync, h_logout = st.columns([3.0, 1.4, 0.9, 0.85], vertical_alignment="center")
-    with h_left:
-        st.markdown(
-            f"""
-            <div class="pg-topbar-left">
-              <div class="pg-logo-sm">{icon("shield-check", 16)}</div>
-              <span class="pg-brand-name">PhishGuard</span>
-              <span class="pg-account-mono">{html_lib.escape(gmail_addr)}</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with h_status:
-        st.markdown(
-            f'<div class="pg-sync-status"><span class="pg-sync-dot" aria-hidden="true"></span><span>Auto-sync · {html_lib.escape(sync_hhmm)}</span></div>',
-            unsafe_allow_html=True,
-        )
-    with h_sync:
-        if st.button("Sync", icon=":material/sync:", type="secondary", width="stretch", key="pg_sync_btn"):
-            with st.spinner("Syncing top 50 messages..."):
-                try:
-                    count, threats = perform_top_50_sync(gmail_addr, app_pass)
-                    st.session_state["_pending_toast"] = f"Synced {count} messages ({threats} quarantined)."
-                    st.rerun()
-                except Exception as exc:
-                    st.error(f"Sync failed: {exc}")
-    with h_logout:
-        if st.button("Log out", type="tertiary", width="stretch", key="pg_logout_btn"):
-            clear_account_standalone()
-            st.session_state.pop("gmail", None)
-            st.session_state.pop("gmail_password", None)
-            st.rerun()
+    # Lane summary: live counts, top 2 emails per lane
+    lane_cols = st.columns(3, gap="small")
+    for col, status in zip(lane_cols, ("quarantined", "review", "delivered")):
+        lane_rows = sorted((r for r in rows if r["status"] == status), key=lambda r: r["score"], reverse=True)[:2]
+        items = [
+            (r["subject"], f"{_split_sender(r['sender'])[1]} · {r['score']:.2f}")
+            for r in lane_rows
+        ]
+        with col:
+            with st.container(key=f"pg_lane_{status}"):
+                st.markdown(
+                    lane_head_html(status, stats[status]) + lane_rows_html(items),
+                    unsafe_allow_html=True,
+                )
+                st.button(
+                    "View all →",
+                    type="tertiary",
+                    key=f"pg_view_{status}",
+                    on_click=_set_status_filter,
+                    args=(_SEG_FROM_STATUS[status],),
+                )
 
-    # Slim Attention Bar
     attention_count = stats["quarantined"] + stats["review"]
-    if attention_count > 0:
-        noun = "email needs" if attention_count == 1 else "emails need"
-        if st.button(f"{attention_count} {noun} your attention →", key="pg_attention_btn", width="stretch"):
-            st.session_state["_attention_only"] = True
-            st.rerun()
+    s_left, s_right = st.columns([3, 1.2], vertical_alignment="center")
+    with s_left:
+        st.markdown(
+            f'<div class="sg-synced-line">{stats["total"]} SYNCED · LATEST 50 GMAIL WINDOW</div>',
+            unsafe_allow_html=True,
+        )
+    with s_right:
+        if attention_count > 0:
+            noun = "needs" if attention_count == 1 else "need"
+            if st.button(f"{attention_count} {noun} attention →", type="tertiary", key="pg_attention_btn", width="stretch"):
+                st.session_state["_attention_only"] = True
+                st.rerun()
 
-    # Summary Strip (ordered by urgency)
-    render_stat_strip([
-        {
-            "label": "Quarantined",
-            "value": stats["quarantined"],
-            "caption": "High-risk threats blocked",
-            "value_class": "is-danger" if stats["quarantined"] > 0 else "",
-            "cell_class": "is-danger-tint" if stats["quarantined"] > 0 else "",
-        },
-        {
-            "label": "Needs review",
-            "value": stats["review"],
-            "caption": "Borderline suspicious signals",
-            "value_class": "is-warning" if stats["review"] > 0 else "",
-            "cell_class": "is-warning-tint" if stats["review"] > 0 else "",
-        },
-        {
-            "label": "Delivered safe",
-            "value": stats["delivered"],
-            "caption": "Cleared for inbox",
-        },
-        {
-            "label": "Total synced",
-            "value": stats["total"],
-            "caption": "Latest 50 Gmail window",
-        },
-    ])
-
-    # Search & Segmented Filter Controls
-    f_search, f_seg = st.columns([1.8, 2.2], vertical_alignment="center")
+    # Search + segmented filter
+    f_search, f_seg = st.columns([1.5, 2.5], vertical_alignment="bottom")
     with f_search:
         query = st.text_input(
             "Search emails",
-            placeholder="Search sender, subject, or reason...",
+            placeholder="Search sender, subject or reason",
             label_visibility="collapsed",
             key="pg_inbox_search",
         )
 
     seg_labels = {
-        "All": f"All {stats['total']}",
-        "Quarantined": f"Quarantined {stats['quarantined']}",
-        "Review": f"Review {stats['review']}",
-        "Safe": f"Safe {stats['delivered']}",
+        "All": f"ALL {stats['total']}",
+        "Quarantined": f"QUARANTINED {stats['quarantined']}",
+        "Review": f"REVIEW {stats['review']}",
+        "Safe": f"SAFE {stats['delivered']}",
     }
-
     with f_seg:
-        status_choice = st.segmented_control(
+        status_choice = st.radio(
             "Filter status",
             options=list(seg_labels.keys()),
-            default="All",
             format_func=lambda k: seg_labels[k],
+            horizontal=True,
             label_visibility="collapsed",
             key="pg_status_seg",
         )
@@ -1594,7 +1215,10 @@ def render_top_50_tab(gmail_addr, app_pass):
     attention_only = st.session_state.get("_attention_only", False)
     if attention_only:
         b1, b2 = st.columns([4, 1], vertical_alignment="center")
-        b1.caption(f"Showing {attention_count} emails requiring attention (Quarantined + Needs review).")
+        b1.markdown(
+            f'<div class="sg-label">SHOWING {attention_count} EMAILS THAT NEED ATTENTION (QUARANTINED + REVIEW)</div>',
+            unsafe_allow_html=True,
+        )
         if b2.button("Show all", type="tertiary", key="pg_clear_attention"):
             st.session_state["_attention_only"] = False
             st.rerun()
@@ -1629,145 +1253,100 @@ def render_top_50_tab(gmail_addr, app_pass):
         auto_sync_watcher()
         return
 
-    # Email Table (no ID column, comfortable rows, ProgressColumn risk)
-    table_rows = []
-    status_display_map = {
-        "quarantined": "Quarantined",
-        "review": "Review",
-        "delivered": "Safe",
-    }
-    for r in filtered:
-        sender_name, sender_addr = _split_sender(r["sender"])
-        table_rows.append({
-            "Status": status_display_map.get(r["status"], "Safe"),
+    table_rows = [
+        {
+            "Status": LANES.get(r["status"], LANES["delivered"])["name"],
             "Risk": int(round(r["score"] * 100)),
-            "Sender": sender_name,
-            "Address": sender_addr,
+            "Sender": _split_sender(r["sender"])[0],
             "Subject": r["subject"],
             "Reason": r["reason"],
-        })
-
+        }
+        for r in filtered
+    ]
     st.dataframe(
         pd.DataFrame(table_rows),
         width="stretch",
         hide_index=True,
         row_height=44,
         column_config={
-            "Status": st.column_config.TextColumn("Status", width=116),
-            "Risk": st.column_config.ProgressColumn(
-                "Risk",
-                min_value=0,
-                max_value=100,
-                format="%d%%",
-                width=96,
-            ),
-            "Sender": st.column_config.TextColumn("Sender", width="medium"),
-            "Address": st.column_config.TextColumn(
-                "Address",
-                width="medium",
-                help="Sender email address",
-            ),
-            "Subject": st.column_config.TextColumn("Subject", width="large"),
-            "Reason": st.column_config.TextColumn(
-                "Reason",
-                width="medium",
-                help="Primary detection signal from the ML model or PhishTank feed",
-            ),
+            "Status": st.column_config.TextColumn("STATUS", width=120),
+            "Risk": st.column_config.ProgressColumn("RISK", min_value=0, max_value=100, format="%d%%", width=110),
+            "Sender": st.column_config.TextColumn("SENDER", width="medium"),
+            "Subject": st.column_config.TextColumn("SUBJECT", width="large"),
+            "Reason": st.column_config.TextColumn("REASON", width="medium", max_chars=80),
         },
     )
 
-    # Inspect Panel
-    st.markdown(
-        """
-        <div class="pg-section-head">
-          <div class="pg-section-title" role="heading" aria-level="2">Inspect email</div>
-          <p>Review message signals, inspect the content, or override the automated verdict.</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    # Inspect panel
+    _md("""
+    <div class="sg-section">
+      <div class="sg-h2" role="heading" aria-level="2">Inspect email</div>
+      <div class="sg-label">SELECT A MESSAGE TO VIEW OR OVERRIDE</div>
+    </div>
+    """)
 
-    def _format_option(r):
-        s_lbl = status_display_map.get(r["status"], "Safe")
+    by_id = {r["id"]: r for r in filtered}
+
+    def _format_option(rid):
+        r = by_id[rid]
         s_name, _ = _split_sender(r["sender"])
-        return f"{s_lbl} · {r['subject'][:65]} · {s_name[:32]}"
+        return f"{LANES.get(r['status'], LANES['delivered'])['name']} · {r['subject'][:70]} — {s_name[:32]}"
 
-    options = {_format_option(r): r for r in filtered}
-    selected_label = st.selectbox(
+    selected_id = st.selectbox(
         "Select message to inspect",
-        list(options.keys()),
+        list(by_id.keys()),
+        format_func=_format_option,
         label_visibility="collapsed",
         key="pg_inspect_select",
     )
 
-    if selected_label:
-        msg = options[selected_label]
+    if selected_id is not None and selected_id in by_id:
+        msg = by_id[selected_id]
+        status = msg["status"] if msg["status"] in LANES else "delivered"
         score_pct = int(round(msg["score"] * 100))
-        meter_color = "#F87171" if score_pct >= 55 else ("#FBBF24" if score_pct >= 35 else "#4ADE80")
-        detected_by, clean_reason, ml_chips = _format_reason_and_chips(msg["reason"])
+        _detected_by, clean_reason, ml_chips = _format_reason_and_chips(msg["reason"])
         body_text = (msg["body"] or "").strip()
-        is_empty_body = (len(body_text) < 12) or (body_text == (msg["subject"] or "").strip())
+        is_empty_body = (len(body_text) < 20) or (body_text == (msg["subject"] or "").strip())
 
-        with st.container(border=True):
-            # Top row: Subject + Status badge + Risk meter
-            st.markdown(
-                f"""
-                <div class="pg-detail-top">
-                  <div class="pg-detail-subject" role="heading" aria-level="3">{html_lib.escape(msg["subject"])}</div>
-                  <div class="pg-detail-status-wrap">
-                    {status_badge(msg["status"])}
-                    <div class="pg-risk-meter-box">
-                      <span class="pg-risk-score-txt">{score_pct}% risk</span>
-                      <div class="pg-risk-track">
-                        <div class="pg-risk-fill" style="width:{score_pct}%; background-color:{meter_color};"></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            # Metadata grid
+        with st.container(key=f"pg_detail_{status}"):
             chips_html = ""
             if ml_chips:
-                chips = "".join(f'<span class="pg-chip">{html_lib.escape(c)}</span>' for c in ml_chips)
-                chips_html = f'<div class="pg-chip-row">{chips}</div>'
+                chips_html = '<div class="sg-chips" style="margin-top:8px">' + "".join(
+                    f'<span class="sg-chip">{_esc(c)}</span>' for c in ml_chips
+                ) + "</div>"
 
-            st.markdown(
-                f"""
-                <div class="pg-meta-grid">
-                  <div>
-                    <div class="pg-meta-lbl">From</div>
-                    <div class="pg-meta-val pg-mono">{html_lib.escape(msg["sender"])}</div>
-                  </div>
-                  <div>
-                    <div class="pg-meta-lbl">Detected by</div>
-                    <div class="pg-meta-val">{html_lib.escape(detected_by)}</div>
-                  </div>
-                  <div class="pg-meta-item-full">
-                    <div class="pg-meta-lbl">Reason</div>
-                    <div class="pg-meta-val">{html_lib.escape(clean_reason)}</div>
-                    {chips_html}
+            if is_empty_body:
+                body_html = '<div class="sg-body-empty"><span class="sg-label">NO PREVIEW TEXT AVAILABLE</span></div>'
+            else:
+                safe_body = _esc(body_text).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "&#10;")
+                body_html = f'<div class="sg-body" tabindex="0" aria-label="Email body">{safe_body}</div>'
+
+            _md(f"""
+            <div class="sg-detail-top">
+              <div class="sg-detail-subj" role="heading" aria-level="3">{_esc(msg["subject"])}</div>
+              <div class="sg-detail-status">
+                {status_pill(status)}
+                <div class="sg-risk">
+                  <span class="sg-risk-num">{score_pct}%</span>
+                  <div class="sg-risk-track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{score_pct}" aria-label="Risk score">
+                    <div class="sg-risk-fill" style="width:{score_pct}%"></div>
                   </div>
                 </div>
-                """,
-                unsafe_allow_html=True,
-            )
+              </div>
+            </div>
+            <div class="sg-meta">
+              <div class="sg-label">FROM</div>
+              <div class="sg-meta-val sg-mono">{_esc(msg["sender"])}</div>
+              <div class="sg-label">REASON</div>
+              <div class="sg-meta-val">{_esc(clean_reason)}{chips_html}</div>
+            </div>
+            {body_html}
+            """)
 
-            # Read-only body preview
-            if is_empty_body:
-                st.markdown('<div class="pg-empty-body">No preview text available</div>', unsafe_allow_html=True)
-            else:
-                st.markdown(
-                    f'<div class="pg-body-panel">{html_lib.escape(body_text)}</div>',
-                    unsafe_allow_html=True,
-                )
-
-            # Action row: Delete separated far left; Quarantine & Mark as safe right-aligned
-            col_del, col_sp, col_quar, col_safe = st.columns([0.9, 2.5, 1.05, 1.15])
+            # Actions: Delete far left, Quarantine + Mark safe on the right
+            col_del, _col_sp, col_quar, col_safe = st.columns([0.9, 2.3, 1.1, 1.1], vertical_alignment="center")
             with col_del:
-                if st.button("Delete", type="tertiary", key=f"d_{msg['id']}", width="stretch"):
+                if st.button("Delete", type="tertiary", key=f"d_{msg['id']}"):
                     with get_connection() as conn:
                         conn.execute("DELETE FROM messages WHERE id=?", (msg["id"],))
                         conn.commit()
@@ -1784,7 +1363,7 @@ def render_top_50_tab(gmail_addr, app_pass):
                     st.session_state["_pending_toast"] = "Message moved to Quarantined."
                     st.rerun()
             with col_safe:
-                if st.button("Mark as safe", type="primary", key=f"s_{msg['id']}", width="stretch"):
+                if st.button("MARK SAFE", type="primary", key=f"s_{msg['id']}", width="stretch"):
                     with get_connection() as conn:
                         conn.execute(
                             "UPDATE messages SET reviewed_verdict='legitimate', status='delivered' WHERE id=?",
@@ -1798,7 +1377,7 @@ def render_top_50_tab(gmail_addr, app_pass):
 
 
 # ------------------------------------------------------------------------------
-# Screen 3: Model Accuracy
+# Screen 3: Model
 # ------------------------------------------------------------------------------
 def render_model_accuracy_tab():
     metrics = get_model_metrics()
@@ -1828,30 +1407,20 @@ def render_model_accuracy_tab():
         recall = metrics.get("recall", 100.0)
         f1 = metrics.get("f1", 97.7)
 
-    # Compact Header
-    st.markdown(
-        f"""
-        <div class="pg-eval-header">
-          <div class="pg-eyebrow-row">
-            <span class="pg-eyebrow">SUPERVISED</span>
-            <span class="pg-eyebrow">PHISHTANK</span>
-          </div>
-          <div class="pg-eval-title" role="heading" aria-level="1">Model performance</div>
-          <p class="pg-eval-sub">
-            TF-IDF + Logistic Regression (L2) · {metrics.get("total_samples", 315)} labeled samples ·
-            {metrics.get("train_samples", 236)} train / {metrics.get("test_samples", 79)} holdout
-          </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    _md(f"""
+    <div class="sg-model-head">
+      <div class="sg-eyebrow">[ SUPERVISED LEARNING · PHISHTANK ]</div>
+      <div class="sg-h1" role="heading" aria-level="1">Model performance</div>
+      <div class="sg-label">TF-IDF + LOGISTIC REGRESSION (L2) · {metrics.get("total_samples", 315)} SAMPLES · {metrics.get("train_samples", 236)} TRAIN / {metrics.get("test_samples", 79)} HOLDOUT</div>
+    </div>
+    """)
 
     if labeled_rows:
         csv_name = st.session_state.get("uploaded_csv_name", "custom_dataset.csv")
         b_col1, b_col2 = st.columns([3.5, 1.3], vertical_alignment="center")
         with b_col1:
             st.markdown(
-                f'<div class="pg-csv-banner"><span>Showing results for <span class="pg-mono">{html_lib.escape(csv_name)}</span> ({total} rows)</span></div>',
+                f'<div class="sg-banner">SHOWING RESULTS FOR <b>{_esc(csv_name)}</b> · {total} ROWS</div>',
                 unsafe_allow_html=True,
             )
         with b_col2:
@@ -1862,111 +1431,70 @@ def render_model_accuracy_tab():
                 st.session_state.pop("uploaded_csv_name", None)
                 st.rerun()
 
-    # 4-Segment Metrics Strip
-    recall_caption = f"{tp} / {tp + fn} · {fn} phishing emails missed" if fn == 0 else f"{tp} / {tp + fn} · {fn} missed"
-    render_stat_strip([
-        {
-            "label": "Accuracy",
-            "value": f"{accuracy}%",
-            "caption": f"{tp + tn} / {total}",
-            "mono_caption": True,
-        },
-        {
-            "label": "Precision",
-            "value": f"{precision}%",
-            "caption": f"{tp} / {tp + fp}",
-            "mono_caption": True,
-        },
-        {
-            "label": "Recall",
-            "value": f"{recall}%",
-            "caption": recall_caption,
-            "value_class": "is-accent",
-            "cell_class": "is-highlight",
-            "mono_caption": True,
-        },
-        {
-            "label": "F1",
-            "value": f"{f1}%",
-            "caption": f"{total} evaluated",
-            "mono_caption": True,
-        },
-    ])
+    st.markdown(
+        metrics_strip_html([
+            (_pct(accuracy), f"ACCURACY · {tp + tn}/{total}", False),
+            (_pct(precision), f"PRECISION · {tp}/{tp + fp}", False),
+            (_pct(recall), f"RECALL · {tp}/{tp + fn} · {fn} MISSED", True),
+            (_pct(f1), f"F1 · {total} EVALUATED", False),
+        ]),
+        unsafe_allow_html=True,
+    )
 
     left, right = st.columns(2, gap="large")
 
-    # Confusion Matrix (Actual down side, Predicted across top)
     with left:
-        with st.container(border=True):
-            st.markdown('<div class="pg-panel-title" role="heading" aria-level="3">Confusion matrix</div>', unsafe_allow_html=True)
-            fp_cls = "pg-cm-cell is-warn" if fp > 0 else "pg-cm-cell"
-            fn_cls = "pg-cm-cell is-err" if fn > 0 else "pg-cm-cell"
-            st.markdown(
-                f"""
-                <div class="pg-cm-grid">
-                  <div class="pg-cm-axis-top">Predicted</div>
-                  <div style="grid-column:3;" class="pg-cm-col-lbl">Phishing</div>
-                  <div style="grid-column:4;" class="pg-cm-col-lbl">Legitimate</div>
-                  <div class="pg-cm-axis-side">Actual</div>
-                  <div style="grid-column:2; grid-row:3;" class="pg-cm-row-lbl">Phishing</div>
-                  <div style="grid-column:3; grid-row:3;" class="pg-cm-cell is-correct">
-                    <div class="pg-cm-num">{tp}</div>
-                    <div class="pg-cm-lbl">True Positive</div>
-                  </div>
-                  <div style="grid-column:4; grid-row:3;" class="{fn_cls}">
-                    <div class="pg-cm-num">{fn}</div>
-                    <div class="pg-cm-lbl">False Negative</div>
-                  </div>
-                  <div style="grid-column:2; grid-row:4;" class="pg-cm-row-lbl">Legitimate</div>
-                  <div style="grid-column:3; grid-row:4;" class="{fp_cls}">
-                    <div class="pg-cm-num">{fp}</div>
-                    <div class="pg-cm-lbl">False Positive</div>
-                  </div>
-                  <div style="grid-column:4; grid-row:4;" class="pg-cm-cell is-correct">
-                    <div class="pg-cm-num">{tn}</div>
-                    <div class="pg-cm-lbl">True Negative</div>
-                  </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+        with st.container(key="pg_card_cm"):
+            fp_cls = "sg-cm-cell is-fp" + (" is-zero" if fp == 0 else "")
+            fn_cls = "sg-cm-cell is-fn" + (" is-zero" if fn == 0 else "")
+            _md(f"""
+            <div class="sg-h3" role="heading" aria-level="3">Confusion matrix</div>
+            <div class="sg-cm">
+              <div class="sg-label sg-cm-top">PREDICTED →</div>
+              <div class="sg-label sg-cm-col" style="grid-column:3">PHISHING</div>
+              <div class="sg-label sg-cm-col" style="grid-column:4">LEGITIMATE</div>
+              <div class="sg-label sg-cm-side">ACTUAL ↓</div>
+              <div class="sg-label sg-cm-row" style="grid-row:3">PHISHING</div>
+              <div class="sg-cm-cell" style="grid-column:3;grid-row:3">
+                <div class="sg-cm-num">{tp}</div><div class="sg-cm-cap">TRUE POSITIVE · PHISHING BLOCKED</div>
+              </div>
+              <div class="{fn_cls}" style="grid-column:4;grid-row:3">
+                <div class="sg-cm-num">{fn}</div><div class="sg-cm-cap">FALSE NEGATIVE · PHISHING MISSED</div>
+              </div>
+              <div class="sg-label sg-cm-row" style="grid-row:4">LEGITIMATE</div>
+              <div class="{fp_cls}" style="grid-column:3;grid-row:4">
+                <div class="sg-cm-num">{fp}</div><div class="sg-cm-cap">FALSE POSITIVE · SAFE MAIL FLAGGED</div>
+              </div>
+              <div class="sg-cm-cell" style="grid-column:4;grid-row:4">
+                <div class="sg-cm-num">{tn}</div><div class="sg-cm-cap">TRUE NEGATIVE · SAFE MAIL DELIVERED</div>
+              </div>
+            </div>
+            """)
 
-        # Top Phishing Signals (Horizontal Proportional Bars, Top 10)
         if metrics and metrics.get("top_features"):
-            with st.container(border=True):
-                st.markdown('<div class="pg-panel-title" role="heading" aria-level="3">Top phishing signals</div>', unsafe_allow_html=True)
+            with st.container(key="pg_card_signals"):
                 top_10 = metrics["top_features"][:10]
                 max_w = max((float(w) for _, w in top_10), default=1.0) or 1.0
-                bars_html = []
-                for word, weight in top_10:
-                    pct = min(max(int(round(float(weight) / max_w * 100)), 8), 100)
-                    bars_html.append(
-                        f'<div class="pg-signal-row">'
-                        f'<span class="pg-signal-word">{html_lib.escape(str(word))}</span>'
-                        f'<div class="pg-signal-track"><div class="pg-signal-bar" style="width:{pct}%;"></div></div>'
-                        f'<span class="pg-signal-val">+{weight}</span>'
-                        f'</div>'
-                    )
-                st.markdown(f'<div class="pg-signal-list">{"".join(bars_html)}</div>', unsafe_allow_html=True)
+                bars = "".join(
+                    f'<div class="sg-sig-row"><span class="sg-sig-word">{_esc(word)}</span>'
+                    f'<div class="sg-sig-track"><div class="sg-sig-bar" style="width:{min(max(int(round(float(weight) / max_w * 100)), 4), 100)}%"></div></div>'
+                    f'<span class="sg-sig-val">{float(weight):.2f}</span></div>'
+                    for word, weight in top_10
+                )
+                st.markdown(
+                    f'<div class="sg-h3" role="heading" aria-level="3">Top phishing signals</div><div class="sg-sig">{bars}</div>',
+                    unsafe_allow_html=True,
+                )
 
-    # Test Your Own Dataset Card
     with right:
-        with st.container(border=True):
-            st.markdown('<div class="pg-panel-title" role="heading" aria-level="3">Test your own dataset</div>', unsafe_allow_html=True)
-            st.markdown(
-                f"""
-                <div class="pg-dropzone-head">
-                  <div class="pg-dropzone-title">{icon("upload", 15)}<span>Drop a CSV or click below to upload</span></div>
-                  <div class="pg-chip-row" style="margin-top:0;">
-                    <span class="pg-chip">sender</span>
-                    <span class="pg-chip">subject</span>
-                    <span class="pg-chip">body</span>
-                    <span class="pg-chip">label</span>
-                  </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+        with st.container(key="pg_card_dataset"):
+            _md("""
+            <div class="sg-h3" role="heading" aria-level="3">Test your own dataset</div>
+            <div class="sg-label" style="margin-bottom:10px">REQUIRED COLUMNS</div>
+            <div class="sg-chips" style="margin-bottom:6px">
+              <span class="sg-chip">sender</span><span class="sg-chip">subject</span><span class="sg-chip">body</span><span class="sg-chip">label</span>
+            </div>
+            """)
 
             uploaded = st.file_uploader(
                 "Upload CSV file",
@@ -1981,7 +1509,7 @@ def render_model_accuracy_tab():
                 "team@company.com,Weekly sync notes,Here are the notes from our engineering meeting today.,0\n"
             )
 
-            u_col1, u_col2 = st.columns([0.95, 1.3])
+            u_col1, u_col2 = st.columns(2)
             with u_col1:
                 run_bench = st.button(
                     "Run benchmark",
@@ -1992,7 +1520,7 @@ def render_model_accuracy_tab():
                 )
             with u_col2:
                 st.download_button(
-                    "Download sample CSV",
+                    "Sample CSV",
                     data=sample_csv,
                     file_name="phishguard_sample.csv",
                     mime="text/csv",
@@ -2028,17 +1556,53 @@ def render_model_accuracy_tab():
 
 
 # ------------------------------------------------------------------------------
-# Main Entrypoint
+# App shell
 # ------------------------------------------------------------------------------
+def render_app_topbar(gmail_addr, app_pass):
+    sync_hhmm = _format_sync_hhmm(st.session_state.get("last_sync_time", "Active"))
+    with st.container(key="pg_topbar"):
+        h_left, h_status, h_sync, h_logout = st.columns([2.6, 1.6, 0.9, 0.7], vertical_alignment="center")
+        with h_left:
+            st.markdown(
+                f'<div class="sg-topbar-left">{logo_html()}<span class="sg-account">{_esc(gmail_addr)}</span></div>',
+                unsafe_allow_html=True,
+            )
+        with h_status:
+            st.markdown(
+                f'<div class="sg-sync"><span class="sg-dot" aria-hidden="true"></span>AUTO-SYNC · {_esc(sync_hhmm)}</div>',
+                unsafe_allow_html=True,
+            )
+        with h_sync:
+            if st.button("Sync now", type="secondary", width="stretch", key="pg_sync_btn"):
+                with st.spinner("Syncing top 50 messages..."):
+                    try:
+                        count, threats = perform_top_50_sync(gmail_addr, app_pass)
+                        st.session_state["_pending_toast"] = f"Synced {count} messages ({threats} quarantined)."
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(f"Sync failed: {exc}")
+        with h_logout:
+            if st.button("Log out", type="tertiary", width="stretch", key="pg_logout_btn"):
+                clear_account_standalone()
+                st.session_state.pop("gmail", None)
+                st.session_state.pop("gmail_password", None)
+                st.query_params.clear()
+                st.rerun()
+
+
 def main():
     if not restore_gmail_session():
-        render_login_screen()
+        if st.query_params.get("view") == "login":
+            render_login_screen()
+        else:
+            render_landing_page()
         return
 
     gmail_addr = st.session_state["gmail"]
     app_pass = st.session_state["gmail_password"]
 
-    tab_inbox, tab_eval = st.tabs([":material/mail: Top 50 Mails", ":material/analytics: Model Accuracy"])
+    render_app_topbar(gmail_addr, app_pass)
+    tab_inbox, tab_eval = st.tabs([":material/inbox: INBOX", ":material/monitoring: MODEL"])
     with tab_inbox:
         render_top_50_tab(gmail_addr, app_pass)
     with tab_eval:
