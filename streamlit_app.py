@@ -674,6 +674,24 @@ input::placeholder, textarea::placeholder { color: var(--muted) !important; opac
   padding: 28px;
 }
 .st-key-pg_reset_csv [data-testid="stBaseButton-tertiary"] { height: 40px; }
+/* Row 1: confusion matrix + signals stretch to the same height */
+[data-testid="stHorizontalBlock"]:has(.st-key-pg_card_cm) { align-items: stretch !important; }
+[data-testid="stColumn"]:has(.st-key-pg_card_cm),
+[data-testid="stColumn"]:has(.st-key-pg_card_signals) { display: flex; flex-direction: column; }
+[data-testid="stColumn"]:has(.st-key-pg_card_cm) > div,
+[data-testid="stColumn"]:has(.st-key-pg_card_signals) > div { flex: 1; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-pg_card_cm),
+[data-testid="stLayoutWrapper"]:has(> .st-key-pg_card_signals) { flex: 1 1 auto !important; display: flex; }
+.st-key-pg_card_cm, .st-key-pg_card_signals { flex: 1 1 auto; }
+/* Row 2: full-width dataset tester */
+.st-key-pg_card_dataset { margin-top: 8px; }
+.sg-dataset-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px;
+  margin-bottom: 8px;
+}
+.sg-dataset-head .sg-h3 { margin: 0; }
+.sg-dataset-req { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.st-key-pg_card_dataset [data-testid="stFileUploaderDropzone"] { padding: 14px 20px !important; }
 .sg-banner {
   font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--muted);
   border-left: 3px solid var(--accent); padding: 10px 14px; background: var(--surface);
@@ -1595,6 +1613,7 @@ def render_model_accuracy_tab():
             </div>
             """)
 
+    with right:
         if metrics and metrics.get("top_features"):
             with st.container(key="pg_card_signals"):
                 top_10 = metrics["top_features"][:10]
@@ -1610,22 +1629,29 @@ def render_model_accuracy_tab():
                     unsafe_allow_html=True,
                 )
 
-    with right:
+    # Full-width row: dataset tester spans the page so no column is left half-empty.
+    with st.container():
         with st.container(key="pg_card_dataset"):
             _md("""
-            <div class="sg-h3" role="heading" aria-level="3">Test your own dataset</div>
-            <div class="sg-label" style="margin-bottom:10px">REQUIRED COLUMNS</div>
-            <div class="sg-chips" style="margin-bottom:6px">
-              <span class="sg-chip">sender</span><span class="sg-chip">subject</span><span class="sg-chip">body</span><span class="sg-chip">label</span>
+            <div class="sg-dataset-head">
+              <div class="sg-h3" role="heading" aria-level="3">Test your own dataset</div>
+              <div class="sg-dataset-req">
+                <span class="sg-label">REQUIRED COLUMNS</span>
+                <div class="sg-chips">
+                  <span class="sg-chip">sender</span><span class="sg-chip">subject</span><span class="sg-chip">body</span><span class="sg-chip">label</span>
+                </div>
+              </div>
             </div>
             """)
 
-            uploaded = st.file_uploader(
-                "Upload CSV file",
-                type=["csv"],
-                label_visibility="collapsed",
-                key="pg_csv_uploader",
-            )
+            u_drop, u_col1, u_col2 = st.columns([2.2, 1, 1], vertical_alignment="center")
+            with u_drop:
+                uploaded = st.file_uploader(
+                    "Upload CSV file",
+                    type=["csv"],
+                    label_visibility="collapsed",
+                    key="pg_csv_uploader",
+                )
 
             sample_csv = (
                 "sender,subject,body,label\n"
@@ -1633,7 +1659,6 @@ def render_model_accuracy_tab():
                 "team@company.com,Weekly sync notes,Here are the notes from our engineering meeting today.,0\n"
             )
 
-            u_col1, u_col2 = st.columns(2)
             with u_col1:
                 run_bench = st.button(
                     "Run benchmark",
