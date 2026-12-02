@@ -422,7 +422,21 @@ input::placeholder, textarea::placeholder { color: var(--muted) !important; opac
 }
 .sg-logo-mark { width: 14px; height: 14px; background: var(--accent); transform: rotate(45deg); flex-shrink: 0; }
 .sg-nav-status { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
-.sg-cta-note { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em; color: var(--muted); align-self: center; }
+.sg-cta-note { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em; color: var(--muted); margin-top: 16px; }
+
+/* How it works page */
+.sg-how-hero { padding: 64px 0 48px; max-width: 820px; }
+.sg-back {
+  display: inline-block; margin-bottom: 28px;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em;
+  color: var(--muted) !important; text-decoration: none !important;
+}
+.sg-back:hover { color: var(--accent) !important; }
+.sg-how-cta {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;
+  padding: 0 0 72px;
+}
+.sg-how-cta .sg-cta-row { margin-top: 0; }
 
 /* Metric strip */
 .sg-metrics {
@@ -1048,6 +1062,48 @@ def perform_top_50_sync(email_addr, app_pass):
 # Landing page
 # ------------------------------------------------------------------------------
 def render_landing_page():
+    """Landing hero: one primary action (Connect Gmail) and a link to How it works."""
+    _md(f"""
+    {nav_html()}
+    <section class="sg-hero">
+      <div class="sg-hero-text">
+        <div class="sg-eyebrow">[ EMAIL THREAT SCREENING ]</div>
+        <div class="sg-hero-h1" role="heading" aria-level="1">Read every email. Trust only the safe ones.</div>
+        <p class="sg-lead">PhishGuard runs your 50 most recent Gmail messages through a trained classifier and sorts them into three clear lanes: quarantined, review, and safe.</p>
+        <div class="sg-cta-row">
+          <a class="sg-btn sg-btn-primary" href="?view=login" target="_self">Connect Gmail →</a>
+          <a class="sg-btn sg-btn-outline" href="?view=how" target="_self">HOW IT WORKS</a>
+        </div>
+        <div class="sg-cta-note">READ-ONLY IMAP · NO EMAIL SENT</div>
+      </div>
+      <div class="sg-stage" role="img" aria-label="Three stacked layers: incoming email, TF-IDF features, verdict">
+        <div class="sg-legend">SCORE ≥ 0.55 · QUARANTINE<br>0.35 – 0.55 · REVIEW<br>&lt; 0.35 · DELIVER</div>
+        <div class="sg-float">
+          <div class="sg-stack">
+            <div class="sg-layer sg-l1">
+              <span class="sg-label">03 / VERDICT</span>
+              <div class="sg-skel" style="width:70%"></div>
+              <div class="sg-skel" style="width:50%"></div>
+            </div>
+            <div class="sg-layer sg-l2">
+              <span class="sg-label">02 / TF-IDF FEATURES</span>
+              <div class="sg-chips"><span class="sg-chip">verify</span><span class="sg-chip">urgent</span><span class="sg-chip">http</span><span class="sg-chip">suspicious</span></div>
+            </div>
+            <div class="sg-layer sg-l3">
+              <span class="sg-label">01 / INCOMING</span>
+              <div class="sg-l3-title">Verify your account immediately</div>
+              <div class="sg-l3-line">risk 0.91 → QUARANTINE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <footer class="sg-footer"><span>PHISHGUARD © 2026</span><span>APP PASSWORD USED FOR READ-ONLY IMAP</span></footer>
+    """)
+
+
+def render_how_page():
+    """?view=how: live model metrics, the three steps, and demo lanes."""
     m = get_model_metrics() or {}
     tp, tn, fp, fn = m.get("tp", 0), m.get("tn", 0), m.get("fp", 0), m.get("fn", 0)
     test_n = m.get("test_samples", tp + tn + fp + fn)
@@ -1083,37 +1139,11 @@ def render_landing_page():
 
     _md(f"""
     {nav_html()}
-    <section class="sg-hero">
-      <div class="sg-hero-text">
-        <div class="sg-eyebrow">[ EMAIL THREAT SCREENING ]</div>
-        <div class="sg-hero-h1" role="heading" aria-level="1">Read every email. Trust only the safe ones.</div>
-        <p class="sg-lead">PhishGuard runs your 50 most recent Gmail messages through a trained classifier and sorts them into three clear lanes: quarantined, review, and safe.</p>
-        <div class="sg-cta-row">
-          <a class="sg-btn sg-btn-primary" href="?view=login" target="_self">Connect Gmail →</a>
-          <span class="sg-cta-note">READ-ONLY IMAP · NO EMAIL SENT</span>
-        </div>
-      </div>
-      <div class="sg-stage" role="img" aria-label="Three stacked layers: incoming email, TF-IDF features, verdict">
-        <div class="sg-legend">SCORE ≥ 0.55 · QUARANTINE<br>0.35 – 0.55 · REVIEW<br>&lt; 0.35 · DELIVER</div>
-        <div class="sg-float">
-          <div class="sg-stack">
-            <div class="sg-layer sg-l1">
-              <span class="sg-label">03 / VERDICT</span>
-              <div class="sg-skel" style="width:70%"></div>
-              <div class="sg-skel" style="width:50%"></div>
-            </div>
-            <div class="sg-layer sg-l2">
-              <span class="sg-label">02 / TF-IDF FEATURES</span>
-              <div class="sg-chips"><span class="sg-chip">verify</span><span class="sg-chip">urgent</span><span class="sg-chip">http</span><span class="sg-chip">suspicious</span></div>
-            </div>
-            <div class="sg-layer sg-l3">
-              <span class="sg-label">01 / INCOMING</span>
-              <div class="sg-l3-title">Verify your account immediately</div>
-              <div class="sg-l3-line">risk 0.91 → QUARANTINE</div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <section class="sg-how-hero">
+      <a class="sg-back" href="./" target="_self">← BACK</a>
+      <div class="sg-eyebrow">[ HOW IT WORKS ]</div>
+      <div class="sg-h1" role="heading" aria-level="1">From inbox to verdict in three steps.</div>
+      <p class="sg-lead">A supervised TF-IDF + logistic regression model scores every message. Here is how it performs and what it does with your mail.</p>
     </section>
     {metrics}
     <section class="sg-how" id="how">
@@ -1127,6 +1157,12 @@ def render_landing_page():
         <span class="sg-label">AUTO-SYNC EVERY 30S</span>
       </div>
       <div class="sg-lanes">{lanes}</div>
+    </section>
+    <section class="sg-how-cta">
+      <div class="sg-h2" role="heading" aria-level="2">Ready to screen your inbox?</div>
+      <div class="sg-cta-row">
+        <a class="sg-btn sg-btn-primary" href="?view=login" target="_self">Connect Gmail →</a>
+      </div>
     </section>
     <footer class="sg-footer"><span>PHISHGUARD © 2026</span><span>APP PASSWORD USED FOR READ-ONLY IMAP</span></footer>
     """)
@@ -1737,8 +1773,11 @@ def render_app_topbar(gmail_addr, app_pass):
 
 def main():
     if not restore_gmail_session():
-        if st.query_params.get("view") == "login":
+        view = st.query_params.get("view")
+        if view == "login":
             render_login_screen()
+        elif view == "how":
+            render_how_page()
         else:
             render_landing_page()
         return
