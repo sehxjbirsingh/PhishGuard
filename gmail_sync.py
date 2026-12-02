@@ -113,12 +113,29 @@ def _parse_email_bytes(raw_bytes):
     }
 
 
+# Only the first 64 KB of each message is downloaded: enough for the headers and
+# the text/HTML body the classifier reads, without pulling attachments (which made
+# a 50-message sync slow and could hit the socket timeout).
+MAX_BYTES_PER_MESSAGE = 65536
+
+
 def verify_gmail_credentials(email_address, app_password):
     clean_password = (app_password or "").replace(" ", "")
-    mail = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=12)
+    mail = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=30)
     mail.login(email_address, clean_password)
     mail.logout()
     return clean_password
+
+
+def _select_count(mail, folder):
+    """SELECT a folder read-only and return its message count (None on failure)."""
+    try:
+        res_sel, sel_data = mail.select(folder, readonly=True)
+        if res_sel == "OK" and sel_data and sel_data[0] is not None:
+            return int(sel_data[0])
+    except Exception:
+        pass
+    return None
 
 
 def fetch_live_gmail(email_address, app_password, max_emails=50):
@@ -126,38 +143,30 @@ def fetch_live_gmail(email_address, app_password, max_emails=50):
     mail = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=35)
     mail.login(email_address, clean_password)
 
-    selected_folder = "INBOX"
+    # SELECT already reports how many messages the folder holds, so the newest
+    # N are simply the last N sequence numbers. This replaces SEARCH ALL, which
+    # returned every message id in All Mail (often tens of thousands).
+    count = None
     for folder in ['"[Gmail]/All Mail"', "[Gmail]/All Mail", "INBOX"]:
-        try:
-            res_sel, _ = mail.select(folder, readonly=True)
-            if res_sel == "OK":
-                selected_folder = folder
-                break
-        except Exception:
-            continue
+        count = _select_count(mail, folder)
+        if count is not None:
+            if count == 0 and folder != "INBOX":
+                count = _select_count(mail, "INBOX")
+            break
 
-    status, messages = mail.search(None, "ALL")
-    if (status != "OK" or not messages or not messages[0]) and selected_folder != "INBOX":
-        mail.select("INBOX", readonly=True)
-        status, messages = mail.search(None, "ALL")
-
-    if status != "OK" or not messages or not messages[0]:
+    if not count:
         mail.logout()
         return []
 
-    email_ids = messages[0].split()
-    try:
-        sorted_ids = sorted(email_ids, key=lambda x: int(x))
-    except Exception:
-        sorted_ids = email_ids
-
-    recent_ids = sorted_ids[-max_emails:]
+    first = max(1, count - max_emails + 1)
+    recent_ids = [str(i) for i in range(first, count + 1)]
+    fetch_spec = f"(BODY.PEEK[]<0.{MAX_BYTES_PER_MESSAGE}>)"
     results = []
 
     if recent_ids:
-        id_list = ",".join(i.decode() if isinstance(i, bytes) else str(i) for i in recent_ids)
+        id_list = f"{first}:{count}"
         try:
-            res, data = mail.fetch(id_list, "(BODY.PEEK[])")
+            res, data = mail.fetch(id_list, fetch_spec)
             if res == "OK" and data:
                 for item in data:
                     if isinstance(item, tuple) and len(item) == 2:
@@ -171,7 +180,7 @@ def fetch_live_gmail(email_address, app_password, max_emails=50):
     if not results:
         for eid in recent_ids:
             try:
-                res, data = mail.fetch(eid, "(BODY.PEEK[])")
+                res, data = mail.fetch(eid, fetch_spec)
                 if res != "OK" or not data:
                     continue
                 for response_part in data:
