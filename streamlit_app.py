@@ -826,7 +826,7 @@ def metrics_strip_html(cells, anchor_id=None):
     return f'<div class="sg-metrics"{id_attr}>{inner}</div>'
 
 
-LANE_SLOTS = 2
+LANE_SLOTS = 1
 
 
 def lane_rows_html(items, slots=LANE_SLOTS):
@@ -1190,7 +1190,7 @@ def render_top_50_tab(gmail_addr, app_pass):
     # Lane summary: live counts, top 2 emails per lane
     lane_cols = st.columns(3, gap="small")
     for col, status in zip(lane_cols, ("quarantined", "review", "delivered")):
-        lane_rows = sorted((r for r in rows if r["status"] == status), key=lambda r: r["score"], reverse=True)[:2]
+        lane_rows = sorted((r for r in rows if r["status"] == status), key=lambda r: r["score"], reverse=True)[:LANE_SLOTS]
         items = [
             (r["subject"], f"{_split_sender(r['sender'])[1]} · {r['score']:.2f}")
             for r in lane_rows
