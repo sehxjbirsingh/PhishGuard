@@ -421,10 +421,8 @@ input::placeholder, textarea::placeholder { color: var(--muted) !important; opac
   color: var(--text) !important; text-decoration: none !important;
 }
 .sg-logo-mark { width: 14px; height: 14px; background: var(--accent); transform: rotate(45deg); flex-shrink: 0; }
-.sg-nav-links { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
-.sg-nav-links a { color: var(--muted) !important; text-decoration: none !important; }
-.sg-nav-links a:hover { color: var(--text) !important; }
-.sg-nav-links a.is-accent { color: var(--accent) !important; }
+.sg-nav-status { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.sg-cta-note { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em; color: var(--muted); align-self: center; }
 
 /* Metric strip */
 .sg-metrics {
@@ -744,7 +742,6 @@ input::placeholder, textarea::placeholder { color: var(--muted) !important; opac
   .sg-stack { transform: scale(0.75) rotateX(58deg) rotateZ(-42deg); }
   .sg-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sg-how { padding: 56px 0; }
-  .sg-nav-links { gap: 16px; }
   .sg-sync { justify-content: flex-start; }
 }
 @media (max-width: 600px) {
@@ -825,17 +822,16 @@ def logo_html(href="./"):
     )
 
 
-def nav_html(on_landing=True):
-    prefix = "" if on_landing else "./"
+def nav_html():
+    """Logo + a read-only model status label. No links: the landing page is a
+    single scroll with one call to action (Connect Gmail), and the logo already
+    returns home from the login page."""
+    m = get_model_metrics() or {}
+    acc = _pct(m.get("accuracy", 0))
     return _h(f"""
     <nav class="sg-nav" aria-label="Primary">
       {logo_html()}
-      <div class="sg-nav-links">
-        <a href="{prefix}#how" target="_self">HOW IT WORKS</a>
-        <a href="{prefix}#dash" target="_self">DASHBOARD</a>
-        <a href="{prefix}#model" target="_self">MODEL</a>
-        <a class="is-accent" href="?view=login" target="_self">SIGN IN →</a>
-      </div>
+      <span class="sg-nav-status"><span class="sg-dot" aria-hidden="true"></span>MODEL ONLINE · {acc} ACCURACY</span>
     </nav>
     """)
 
@@ -1086,15 +1082,15 @@ def render_landing_page():
     )
 
     _md(f"""
-    {nav_html(on_landing=True)}
+    {nav_html()}
     <section class="sg-hero">
       <div class="sg-hero-text">
         <div class="sg-eyebrow">[ EMAIL THREAT SCREENING ]</div>
         <div class="sg-hero-h1" role="heading" aria-level="1">Read every email. Trust only the safe ones.</div>
         <p class="sg-lead">PhishGuard runs your 50 most recent Gmail messages through a trained classifier and sorts them into three clear lanes: quarantined, review, and safe.</p>
         <div class="sg-cta-row">
-          <a class="sg-btn sg-btn-primary" href="?view=login" target="_self">Connect Gmail</a>
-          <a class="sg-btn sg-btn-outline" href="#dash" target="_self">VIEW DEMO INBOX</a>
+          <a class="sg-btn sg-btn-primary" href="?view=login" target="_self">Connect Gmail →</a>
+          <span class="sg-cta-note">READ-ONLY IMAP · NO EMAIL SENT</span>
         </div>
       </div>
       <div class="sg-stage" role="img" aria-label="Three stacked layers: incoming email, TF-IDF features, verdict">
@@ -1140,7 +1136,7 @@ def render_landing_page():
 # Screen 1: Login
 # ------------------------------------------------------------------------------
 def render_login_screen():
-    st.markdown(nav_html(on_landing=False), unsafe_allow_html=True)
+    st.markdown(nav_html(), unsafe_allow_html=True)
 
     left, right = st.columns([1.1, 1], gap="large")
     with left:
