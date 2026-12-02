@@ -478,8 +478,13 @@ input::placeholder, textarea::placeholder { color: var(--muted) !important; opac
 [data-testid="stHorizontalBlock"]:has([class*="st-key-pg_lane_"]) { align-items: stretch !important; }
 
 /* Status pill + risk */
+.sg-status-icon {
+  display: inline-flex; vertical-align: -2px; margin-right: 7px;
+  color: var(--lane-text);
+}
+.sg-pill .sg-status-icon { margin-right: 6px; color: inherit; }
 .sg-pill {
-  display: inline-block; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em;
+  display: inline-flex; align-items: center; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em;
   padding: 4px 10px; border-radius: var(--r-ctrl);
   background: var(--lane-tint); color: var(--lane-text); border: 1px solid var(--lane);
 }
@@ -785,6 +790,8 @@ def icon(name, size=16):
         "shield": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
         "lock": '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
         "alert": '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+        "octagon-alert": '<polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+        "triangle-alert": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
     }
     return (
         f'<span class="sg-icon" aria-hidden="true"><svg width="{size}" height="{size}" viewBox="0 0 24 24" '
@@ -829,11 +836,21 @@ def metrics_strip_html(cells, anchor_id=None):
 LANE_SLOTS = 1
 
 
-def lane_rows_html(items, slots=LANE_SLOTS):
+# Status symbols: quarantined = octagon alert (danger), review = warning triangle.
+STATUS_ICON = {"quarantined": "octagon-alert", "review": "triangle-alert"}
+
+
+def status_icon(status, size=15):
+    name = STATUS_ICON.get(status)
+    return f'<span class="sg-status-icon">{icon(name, size)}</span>' if name else ""
+
+
+def lane_rows_html(items, slots=LANE_SLOTS, status=None):
     """items: list of (subject, meta) tuples. Always renders `slots` rows so every
     lane card has the same height; missing rows become dashed placeholders."""
+    sym = status_icon(status)
     rows = [
-        f'<div class="sg-lane-row"><div class="sg-lane-subj">{_esc(subj)}</div>'
+        f'<div class="sg-lane-row"><div class="sg-lane-subj">{sym}{_esc(subj)}</div>'
         f'<div class="sg-lane-meta">{_esc(meta)}</div></div>'
         for subj, meta in items[:slots]
     ]
@@ -855,7 +872,7 @@ def lane_head_html(status, count):
 
 def status_pill(status):
     lane = LANES.get(status, LANES["delivered"])
-    return f'<span class="sg-pill {lane["cls"]}">{lane["name"]}</span>'
+    return f'<span class="sg-pill {lane["cls"]}">{status_icon(status, 13)}{lane["name"]}</span>'
 
 
 def _format_sync_hhmm(raw_ts):
@@ -992,7 +1009,7 @@ def render_landing_page():
         ]),
     }
     lanes = "".join(
-        f'<div class="sg-lane {LANES[s]["cls"]}">{lane_head_html(s, cnt)}{lane_rows_html(items)}</div>'
+        f'<div class="sg-lane {LANES[s]["cls"]}">{lane_head_html(s, cnt)}{lane_rows_html(items, status=s)}</div>'
         for s, (cnt, items) in demo.items()
     )
 
@@ -1198,7 +1215,7 @@ def render_top_50_tab(gmail_addr, app_pass):
         with col:
             with st.container(key=f"pg_lane_{status}"):
                 st.markdown(
-                    lane_head_html(status, stats[status]) + lane_rows_html(items),
+                    lane_head_html(status, stats[status]) + lane_rows_html(items, status=status),
                     unsafe_allow_html=True,
                 )
                 st.button(
