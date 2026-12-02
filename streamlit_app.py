@@ -1752,10 +1752,14 @@ def main():
 
     render_app_topbar(gmail_addr, app_pass)
     tab_inbox, tab_eval = st.tabs([":material/inbox: INBOX", ":material/monitoring: MODEL"])
-    with tab_inbox:
-        render_top_50_tab(gmail_addr, app_pass)
+    # Fill the Model tab first: it only reads cached metrics and is instant.
+    # The Inbox ends with the auto-sync check (a live IMAP fetch), which would
+    # otherwise leave the Model tab blank until Gmail responds. Tab order on
+    # screen is unchanged; only the order the script fills them in.
     with tab_eval:
         render_model_accuracy_tab()
+    with tab_inbox:
+        render_top_50_tab(gmail_addr, app_pass)
 
 
 if __name__ == "__main__":
