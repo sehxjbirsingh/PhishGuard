@@ -36,35 +36,43 @@ st.markdown(
 
       /* 1. Tokens */
       :root {
-        --bg: #F7F7F5;
-        --surface: #FFFFFF;
-        --subtle: #F1F1EE;
-        --border: #E4E4E0;
-        --border-strong: #D4D4CF;
-        --text: #18181B;
-        --text-secondary: #52525B;
-        --text-muted: #71717A;
-        --text-dim: #A1A1AA;
-        --accent: #0F3D3E;
-        --accent-hover: #0B2E2F;
-        --accent-soft: #EBF3F3;
+        /* Isometric Graphite: layered graphite slabs, steel-teal accent */
+        --bg: #14161A;
+        --surface: #1E2126;
+        --subtle: #262A30;
+        --border: #31363D;
+        --border-strong: #434951;
+        --text: #E8EAED;
+        --text-secondary: #AEB4BD;
+        --text-muted: #8A919B;
+        --text-dim: #5F666F;
+        --accent: #5FD4C4;
+        --accent-hover: #46BFAE;
+        --accent-soft: rgba(95, 212, 196, 0.10);
+        --accent-border: rgba(95, 212, 196, 0.32);
+        --on-accent: #0E1714;
 
-        --danger: #DC2626;
-        --danger-bg: #FEF2F2;
-        --danger-border: #FECACA;
-        --warning: #B45309;
-        --warning-bg: #FFFBEB;
-        --warning-border: #FDE68A;
-        --safe: #15803D;
-        --safe-bg: #F0FDF4;
-        --safe-border: #BBF7D0;
+        --danger: #F87171;
+        --danger-bg: rgba(248, 113, 113, 0.10);
+        --danger-border: rgba(248, 113, 113, 0.34);
+        --warning: #FBBF24;
+        --warning-bg: rgba(251, 191, 36, 0.10);
+        --warning-border: rgba(251, 191, 36, 0.34);
+        --safe: #4ADE80;
+        --safe-bg: rgba(74, 222, 128, 0.09);
+        --safe-border: rgba(74, 222, 128, 0.30);
 
         --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-        --radius-ctrl: 8px;
-        --radius-card: 12px;
-        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+        --radius-ctrl: 6px;
+        --radius-card: 8px;
+        /* Isometric extrusion: hard, unblurred offset = slab thickness */
+        --iso-depth: #0A0B0D;
+        --iso-edge: #2B3037;
+        --shadow-sm: 4px 4px 0 var(--iso-depth);
+        --shadow-iso: 1px 1px 0 var(--iso-edge), 2px 2px 0 var(--iso-edge), 6px 6px 0 var(--iso-depth);
+        --shadow-iso-sm: 1px 1px 0 var(--iso-edge), 3px 3px 0 var(--iso-depth);
 
         --sp-1: 8px;
         --sp-2: 16px;
@@ -177,7 +185,7 @@ st.markdown(
       [data-testid="stBaseButton-primaryFormSubmit"] {
         background-color: var(--accent) !important;
         border: 1px solid var(--accent) !important;
-        color: #FFFFFF !important;
+        color: var(--on-accent) !important;
       }
 
       .stButton > button[kind="primary"]:hover,
@@ -194,7 +202,7 @@ st.markdown(
       [data-testid="stBaseButton-primaryFormSubmit"]:focus {
         background-color: var(--accent-hover) !important;
         border-color: var(--accent-hover) !important;
-        color: #FFFFFF !important;
+        color: var(--on-accent) !important;
       }
 
       .stButton > button[kind="primary"]:disabled,
@@ -259,7 +267,7 @@ st.markdown(
       [data-baseweb="base-input"]:focus-within,
       [data-baseweb="select"] > div:focus-within {
         border-color: var(--accent) !important;
-        box-shadow: 0 0 0 3px rgba(15, 61, 62, 0.12) !important;
+        box-shadow: 0 0 0 3px rgba(95, 212, 196, 0.18) !important;
       }
 
       /* Segmented control polish */
@@ -453,7 +461,7 @@ st.markdown(
         height: 36px;
         border-radius: 9px;
         background-color: var(--accent);
-        color: #FFFFFF;
+        color: var(--on-accent);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -529,7 +537,7 @@ st.markdown(
         height: 28px;
         border-radius: 7px;
         background-color: var(--accent);
-        color: #FFFFFF;
+        color: var(--on-accent);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -572,8 +580,8 @@ st.markdown(
       }
 
       @keyframes pgPulse {
-        0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.4); }
-        50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(21, 128, 61, 0); }
+        0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.45); }
+        50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(74, 222, 128, 0); }
       }
 
       /* Attention bar button */
@@ -594,7 +602,7 @@ st.markdown(
 
       .st-key-pg_attention_btn .stButton > button:hover,
       .st-key-pg_attention_btn button[kind="secondary"]:hover {
-        background-color: #FEF3C7 !important;
+        background-color: rgba(251, 191, 36, 0.16) !important;
         border-color: var(--warning-border) !important;
       }
 
@@ -614,7 +622,7 @@ st.markdown(
         transform: translateY(-50%);
         width: 15px;
         height: 15px;
-        background-color: #71717A;
+        background-color: var(--text-muted);
         -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat center / contain;
         mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat center / contain;
         pointer-events: none;
@@ -817,7 +825,7 @@ st.markdown(
         letter-spacing: 0.06em;
         color: var(--accent);
         background-color: var(--accent-soft);
-        border: 1px solid #CBE0E0;
+        border: 1px solid var(--accent-border);
         padding: 2px 8px;
         border-radius: 5px;
       }
@@ -940,7 +948,7 @@ st.markdown(
         padding: 10px 14px;
         border-radius: var(--radius-ctrl);
         background-color: var(--accent-soft);
-        border: 1px solid #CBE0E0;
+        border: 1px solid var(--accent-border);
         color: var(--accent);
         font-size: 13px;
         font-weight: 500;
@@ -1016,6 +1024,161 @@ st.markdown(
         text-align: right;
       }
 
+
+      /* 7. Isometric Graphite layer */
+      .stApp {
+        background-color: var(--bg) !important;
+        background-image:
+          repeating-linear-gradient(30deg, transparent 0 27px, rgba(255, 255, 255, 0.022) 27px 28px),
+          repeating-linear-gradient(150deg, transparent 0 27px, rgba(255, 255, 255, 0.022) 27px 28px),
+          radial-gradient(ellipse at 50% -10%, rgba(95, 212, 196, 0.06), transparent 60%) !important;
+        background-attachment: fixed !important;
+      }
+
+      [data-testid="stWidgetLabel"] p,
+      .stTextInput label, .stSelectbox label {
+        color: var(--text-secondary) !important;
+      }
+
+      .stTextInput input,
+      [data-baseweb="select"] * {
+        color: var(--text) !important;
+      }
+
+      .stTextInput input::placeholder {
+        color: var(--text-dim) !important;
+      }
+
+      [data-baseweb="popover"] ul,
+      [data-baseweb="menu"] {
+        background-color: var(--surface) !important;
+        border: 1px solid var(--border-strong) !important;
+      }
+
+      [data-baseweb="menu"] li:hover,
+      [data-baseweb="menu"] [aria-selected="true"] {
+        background-color: var(--subtle) !important;
+      }
+
+      /* Extruded slabs: cards, stat strip, tables */
+      [data-testid="stVerticalBlockBorderWrapper"],
+      .pg-stat-strip,
+      [data-testid="stDataFrame"] {
+        box-shadow: var(--shadow-iso) !important;
+        border-top-color: var(--border-strong) !important;
+        border-left-color: var(--border-strong) !important;
+      }
+
+      .pg-stat-cell {
+        position: relative;
+      }
+
+      .pg-stat-cell::before {
+        content: "";
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: 9px;
+        height: 9px;
+        transform: rotate(45deg) skew(-12deg, -12deg);
+        border: 1px solid var(--border-strong);
+        background: linear-gradient(135deg, var(--subtle), transparent);
+        opacity: 0.8;
+      }
+
+      .pg-stat-value {
+        font-family: var(--font-mono);
+        letter-spacing: -0.03em;
+      }
+
+      .pg-stat-value.is-accent {
+        text-shadow: 2px 2px 0 var(--iso-depth);
+      }
+
+      /* Buttons press into the surface */
+      .stButton > button[kind="primary"],
+      .stButton > button[kind="secondary"],
+      .stFormSubmitButton > button,
+      .stDownloadButton > button,
+      [data-testid="stBaseButton-primaryFormSubmit"] {
+        box-shadow: var(--shadow-iso-sm) !important;
+        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease,
+                    transform 90ms ease, box-shadow 90ms ease !important;
+      }
+
+      .stButton > button[kind="primary"],
+      .stFormSubmitButton > button,
+      [data-testid="stBaseButton-primaryFormSubmit"] {
+        box-shadow: 1px 1px 0 #2E8F82, 3px 3px 0 #1B5A52 !important;
+      }
+
+      .stButton > button[kind="primary"]:active,
+      .stButton > button[kind="secondary"]:active,
+      .stFormSubmitButton > button:active,
+      .stDownloadButton > button:active,
+      [data-testid="stBaseButton-primaryFormSubmit"]:active {
+        transform: translate(3px, 3px) !important;
+        box-shadow: 0 0 0 transparent !important;
+      }
+
+      /* Logo marks as isometric blocks */
+      .pg-shield-mark,
+      .pg-logo-sm {
+        box-shadow: 1px 1px 0 #2E8F82, 2px 2px 0 #2E8F82, 4px 4px 0 #1B5A52;
+      }
+
+      .pg-shield-mark { border-radius: 6px; }
+      .pg-logo-sm { border-radius: 5px; }
+
+      /* Tabs: slab underline */
+      [data-baseweb="tab"][aria-selected="true"] {
+        border-bottom: 3px solid var(--accent) !important;
+        text-shadow: 0 0 12px rgba(95, 212, 196, 0.25);
+      }
+
+      /* Segmented control: raised active tile */
+      [data-testid="stButtonGroup"] button[aria-pressed="true"],
+      [data-testid="stButtonGroup"] button[kind="segmented_controlActive"],
+      [data-testid="stButtonGroup"] button[kind="pillsActive"],
+      [data-baseweb="button-group"] button[aria-pressed="true"] {
+        background-color: var(--border-strong) !important;
+        box-shadow: 2px 2px 0 var(--iso-depth) !important;
+      }
+
+      /* Confusion matrix cells as raised tiles */
+      .pg-cm-cell {
+        box-shadow: 3px 3px 0 var(--iso-depth);
+        border-radius: 6px;
+      }
+
+      .pg-cm-num { font-family: var(--font-mono); }
+
+      /* Bars as flat isometric beams */
+      .pg-signal-track,
+      .pg-risk-track {
+        border-radius: 2px;
+        box-shadow: inset 1px 1px 0 var(--iso-depth);
+      }
+
+      .pg-signal-bar,
+      .pg-risk-fill {
+        border-radius: 2px;
+        background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 55%);
+      }
+
+      .pg-chip,
+      .pg-badge {
+        box-shadow: 2px 2px 0 var(--iso-depth);
+      }
+
+      .pg-body-panel {
+        box-shadow: inset 2px 2px 0 var(--iso-depth);
+      }
+
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-track { background: var(--bg); }
+      ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
+
       /* 6. Responsive */
       @media (max-width: 768px) {
         .block-container {
@@ -1058,6 +1221,10 @@ st.markdown(
         }
         * {
           transition: none !important;
+        }
+        .stButton > button:active,
+        .stFormSubmitButton > button:active {
+          transform: none !important;
         }
       }
     </style>
@@ -1536,7 +1703,7 @@ def render_top_50_tab(gmail_addr, app_pass):
     if selected_label:
         msg = options[selected_label]
         score_pct = int(round(msg["score"] * 100))
-        meter_color = "#DC2626" if score_pct >= 55 else ("#B45309" if score_pct >= 35 else "#15803D")
+        meter_color = "#F87171" if score_pct >= 55 else ("#FBBF24" if score_pct >= 35 else "#4ADE80")
         detected_by, clean_reason, ml_chips = _format_reason_and_chips(msg["reason"])
         body_text = (msg["body"] or "").strip()
         is_empty_body = (len(body_text) < 12) or (body_text == (msg["subject"] or "").strip())
