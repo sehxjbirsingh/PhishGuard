@@ -869,6 +869,36 @@ def _status_cell_style(value):
     return ""
 
 
+def _inspect_select_status_css(option_rows, selected_row):
+    """Color the inspect dropdown by status. The selectbox only takes plain text,
+    but its options carry data-key = option index, so we emit per-index rules
+    for the open list and color the closed box from the selected email."""
+    groups = {"quarantined": [], "review": [], "delivered": []}
+    for idx, r in enumerate(option_rows):
+        groups.get(r["status"], groups["delivered"]).append(
+            f'[role="listbox"] [role="option"][data-key="{idx}"]'
+        )
+    rules = []
+    for status, selectors in groups.items():
+        if not selectors:
+            continue
+        fg, bg = _STATUS_CELL_COLORS[status]
+        lane = {"quarantined": "var(--danger)", "review": "var(--warn)", "delivered": "var(--safe)"}[status]
+        rules.append(
+            f'{",".join(selectors)} {{ color: {fg} !important; border-left: 3px solid {lane}; '
+            f'{"background-color: " + bg + ";" if bg else ""} }}'
+        )
+    if selected_row is not None:
+        status = selected_row["status"] if selected_row["status"] in LANES else "delivered"
+        fg, _bg = _STATUS_CELL_COLORS[status]
+        lane = {"quarantined": "var(--danger)", "review": "var(--warn)", "delivered": "var(--safe)"}[status]
+        rules.append(
+            f'.st-key-pg_inspect_select input {{ color: {fg} !important; font-weight: 600; }}'
+            f'.st-key-pg_inspect_select [role="group"] {{ border-left: 3px solid {lane} !important; }}'
+        )
+    st.markdown(f"<style>{''.join(rules)}</style>", unsafe_allow_html=True)
+
+
 def lane_rows_html(items, slots=LANE_SLOTS, status=None):
     """items: list of (subject, meta) tuples. Always renders `slots` rows so every
     lane card has the same height; missing rows become dashed placeholders."""
@@ -1392,6 +1422,7 @@ def render_top_50_tab(gmail_addr, app_pass):
         label_visibility="collapsed",
         key="pg_inspect_select",
     )
+    _inspect_select_status_css(list(by_id.values()), by_id.get(selected_id))
 
     if selected_id is not None and selected_id in by_id:
         msg = by_id[selected_id]
