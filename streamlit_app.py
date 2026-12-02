@@ -465,10 +465,17 @@ input::placeholder, textarea::placeholder { color: var(--muted) !important; opac
   font-family: var(--font-mono); font-size: 12px; color: var(--muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.sg-lane-empty {
-  font-family: var(--font-mono); font-size: 12px; color: var(--muted);
-  padding: 14px; border: 1px dashed var(--border-strong); border-radius: var(--r-ctrl); margin-top: 8px;
+.sg-lane-row.is-empty {
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  padding: 13px; /* 1px less than a filled row to offset the border, so heights match */
 }
+.sg-lane-row.is-empty .sg-lane-subj { margin-bottom: 4px; }
+/* Live lane cards: equal height inside their columns */
+[data-testid="stColumn"]:has(> div > [class*="st-key-pg_lane_"]),
+[data-testid="stColumn"]:has([class*="st-key-pg_lane_"]) { display: flex; flex-direction: column; }
+[data-testid="stColumn"]:has([class*="st-key-pg_lane_"]) > div { flex: 1; }
+[data-testid="stHorizontalBlock"]:has([class*="st-key-pg_lane_"]) { align-items: stretch !important; }
 
 /* Status pill + risk */
 .sg-pill {
@@ -819,15 +826,24 @@ def metrics_strip_html(cells, anchor_id=None):
     return f'<div class="sg-metrics"{id_attr}>{inner}</div>'
 
 
-def lane_rows_html(items):
-    """items: list of (subject, meta) tuples."""
-    if not items:
-        return '<div class="sg-lane-empty">NO MESSAGES IN THIS LANE</div>'
-    return "".join(
+LANE_SLOTS = 2
+
+
+def lane_rows_html(items, slots=LANE_SLOTS):
+    """items: list of (subject, meta) tuples. Always renders `slots` rows so every
+    lane card has the same height; missing rows become dashed placeholders."""
+    rows = [
         f'<div class="sg-lane-row"><div class="sg-lane-subj">{_esc(subj)}</div>'
         f'<div class="sg-lane-meta">{_esc(meta)}</div></div>'
-        for subj, meta in items
-    )
+        for subj, meta in items[:slots]
+    ]
+    for i in range(len(rows), slots):
+        text = "NO MESSAGES IN THIS LANE" if i == 0 else "NOTHING ELSE TO SHOW"
+        rows.append(
+            f'<div class="sg-lane-row is-empty" aria-hidden="{str(i > 0).lower()}">'
+            f'<div class="sg-lane-subj">&nbsp;</div><div class="sg-lane-meta">{text}</div></div>'
+        )
+    return "".join(rows)
 
 
 def lane_head_html(status, count):
@@ -876,6 +892,35 @@ def _format_reason_and_chips(reason_str):
     if "Verified Authentic Platform" in raw:
         return "Verified Domain Check", raw, []
     return "TF-IDF + Logistic Regression", raw, []
+
+
+def _table_reason(reason_str):
+    """Short, scannable version of detector.analyze()'s reason string for the table."""
+    parts = []
+    for part in (reason_str or "").split(";"):
+        part = part.strip()
+        if not part:
+            continue
+        m = re.match(r"Supervised ML Features:\s*\[([^\]]*)\]", part)
+        if m:
+            parts.append("Keywords: " + m.group(1).strip())
+            continue
+        m = re.match(r"Verified Authentic Platform:\s*(\S+)", part)
+        if m:
+            parts.append("Verified sender: " + m.group(1))
+            continue
+        m = re.match(r"PhishTank Feed Match:.*?\((.+)\)\s*$", part)
+        if m:
+            parts.append("PhishTank match: " + m.group(1))
+            continue
+        if part.startswith("High TF-IDF Threat Probability"):
+            parts.append("High model threat score")
+            continue
+        if part.startswith("Supervised Model:"):
+            parts.append(part.split(":", 1)[1].strip())
+            continue
+        parts.append(part)
+    return " · ".join(parts)
 
 
 # ------------------------------------------------------------------------------
@@ -1259,21 +1304,27 @@ def render_top_50_tab(gmail_addr, app_pass):
             "Risk": int(round(r["score"] * 100)),
             "Sender": _split_sender(r["sender"])[0],
             "Subject": r["subject"],
-            "Reason": r["reason"],
+            "Reason": _table_reason(r["reason"]),
         }
         for r in filtered
     ]
+    # Fixed pixel widths that sum to less than the 1176px content width, so the
+    # table never needs a horizontal scrollbar and REASON stays fully visible.
     st.dataframe(
         pd.DataFrame(table_rows),
         width="stretch",
         hide_index=True,
         row_height=44,
         column_config={
-            "Status": st.column_config.TextColumn("STATUS", width=120),
-            "Risk": st.column_config.ProgressColumn("RISK", min_value=0, max_value=100, format="%d%%", width=110),
-            "Sender": st.column_config.TextColumn("SENDER", width="medium"),
-            "Subject": st.column_config.TextColumn("SUBJECT", width="large"),
-            "Reason": st.column_config.TextColumn("REASON", width="medium", max_chars=80),
+            "Status": st.column_config.TextColumn("STATUS", width=118),
+            "Risk": st.column_config.ProgressColumn("RISK", min_value=0, max_value=100, format="%d%%", width=130),
+            "Sender": st.column_config.TextColumn("SENDER", width=130),
+            "Subject": st.column_config.TextColumn("SUBJECT", width=400),
+            "Reason": st.column_config.TextColumn(
+                "REASON",
+                width=360,
+                help="Why the model scored this email. Select the email below to see full detail.",
+            ),
         },
     )
 
